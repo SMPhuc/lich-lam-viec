@@ -33,6 +33,7 @@
   // DOM refs
   const focusPersonName = document.getElementById('focusPersonName');
   const focusPhoneBadge = document.getElementById('focusPhoneBadge');
+  const syncBadge = document.getElementById('syncBadge');
   const currentMonthLabel = document.getElementById('currentMonthLabel');
   const prevMonthBtn = document.getElementById('prevMonthBtn');
   const nextMonthBtn = document.getElementById('nextMonthBtn');
@@ -540,9 +541,17 @@
     viewMonth = m;
     selectedISO = roster.startISO;
     renderAll();
-    showUploadStatus(
-      `Đã lưu lịch "${roster.dateRangeText}" (${roster.staff.length} nhân viên, ${roster.dates.length} ngày).`
-    );
+    const cfg = loadGistConfig();
+    if (cfg.token) {
+      showUploadStatus(
+        `Đã lưu lịch "${roster.dateRangeText}" (${roster.staff.length} nhân viên). Đang tự động đồng bộ lên Gist...`
+      );
+      autoSyncPush();
+    } else {
+      showUploadStatus(
+        `Đã lưu lịch "${roster.dateRangeText}" (${roster.staff.length} nhân viên, ${roster.dates.length} ngày).`
+      );
+    }
   }
 
   function processFile(file) {
@@ -622,6 +631,7 @@
         saveStore();
         renderSavedRosterList();
         renderAll();
+        autoSyncPush();
       });
 
       savedRosterList.appendChild(item);
@@ -646,6 +656,19 @@
     }
   }
 
+  let lastPullAt = 0;
+
+  function setSyncBadge(text, state = 'ok') {
+    if (!syncBadge) return;
+    if (!text) {
+      syncBadge.className = 'sync-badge hidden';
+      syncBadge.textContent = '';
+      return;
+    }
+    syncBadge.textContent = text;
+    syncBadge.className = `sync-badge${state === 'syncing' ? ' is-syncing' : state === 'error' ? ' is-error' : ''}`;
+  }
+
   function showGistStatus(msg, isError = false) {
     if (!gistStatus) return;
     gistStatus.textContent = msg;
@@ -653,15 +676,18 @@
   }
 
   async function pullFromGist(gistId, silent = false) {
-    const id = (gistId || '').trim();
+    const cfg = loadGistConfig();
+    const id = (gistId || cfg.gistId || '').trim();
     if (!id) {
       if (!silent) showGistStatus('Vui lòng nhập Gist ID để tải lịch về.', true);
       return false;
     }
     try {
+      setSyncBadge('☁️ Đang tải...', 'syncing');
       if (!silent) showGistStatus('Đang tải dữ liệu từ GitHub Gist...');
       const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(id)}`, {
-        headers: { Accept: 'application/vnd.github+json' }
+        headers: { Accept: 'application/vnd.github+json' },
+        cache: 'no-store'
       });
       if (!res.ok) throw new Error(`HTTP ${res.status} — kiểm tra lại Gist ID.`);
       const data = await res.json();
@@ -673,29 +699,43 @@
       if (!imported || !Array.isArray(imported.rosters)) {
         throw new Error('Dữ liệu trong Gist không đúng định dạng.');
       }
-      for (const r of imported.rosters) {
-        upsertRoster(r);
-      }
-      saveGistConfig({ gistId: id, token: gistTokenInput ? gistTokenInput.value.trim() : loadGistConfig().token });
+      store.rosters = imported.rosters.slice().sort((a, b) => a.startISO.localeCompare(b.startISO));
+      saveStore();
+      saveGistConfig({
+        gistId: id,
+        token: gistTokenInput && gistTokenInput.value.trim() ? gistTokenInput.value.trim() : cfg.token
+      });
+      lastPullAt = Date.now();
       renderSavedRosterList();
+      if (store.rosters.length > 0 && !selectedISO) {
+        const latest = store.rosters[store.rosters.length - 1];
+        const [y, m] = latest.startISO.split('-').map(Number);
+        viewYear = y;
+        viewMonth = m;
+        selectedISO = latest.startISO;
+      }
       renderAll();
+      setSyncBadge('☁️ Đã đồng bộ', 'ok');
       if (!silent) showGistStatus(`Đã tải ${imported.rosters.length} kỳ lịch từ Gist!`);
       return true;
     } catch (err) {
+      setSyncBadge('⚠️ Lỗi đồng bộ', 'error');
       if (!silent) showGistStatus(`Lỗi tải Gist: ${err.message}`, true);
       return false;
     }
   }
 
-  async function pushToGist() {
-    const id = gistIdInput.value.trim();
-    const token = gistTokenInput.value.trim();
+  async function pushToGist(silent = false) {
+    const cfg = loadGistConfig();
+    const id = (gistIdInput && gistIdInput.value.trim()) || cfg.gistId || '';
+    const token = (gistTokenInput && gistTokenInput.value.trim()) || cfg.token || '';
     if (!token) {
-      showGistStatus('Cần nhập GitHub Token (quyền gist) để đẩy dữ liệu lên.', true);
-      return;
+      if (!silent) showGistStatus('Cần nhập GitHub Token (quyền gist) để đẩy dữ liệu lên.', true);
+      return false;
     }
     try {
-      showGistStatus('Đang đẩy lịch lên GitHub Gist...');
+      setSyncBadge('☁️ Đang đồng bộ...', 'syncing');
+      if (!silent) showGistStatus('Đang đẩy lịch lên GitHub Gist...');
       const payload = {
         description: 'DOE Roster Calendar Backup (Lý Ngọc Thông)',
         public: false,
@@ -725,11 +765,23 @@
         throw new Error(errData.message || `HTTP ${res.status}`);
       }
       const data = await res.json();
-      gistIdInput.value = data.id;
+      if (gistIdInput) gistIdInput.value = data.id;
       saveGistConfig({ gistId: data.id, token });
-      showGistStatus(`Đã đồng bộ lên Gist thành công! Gist ID: ${data.id}`);
+      lastPullAt = Date.now();
+      setSyncBadge('☁️ Đã đồng bộ', 'ok');
+      if (!silent) showGistStatus(`Đã đồng bộ lên Gist thành công! Gist ID: ${data.id}`);
+      return true;
     } catch (err) {
-      showGistStatus(`Lỗi đẩy Gist: ${err.message}`, true);
+      setSyncBadge('⚠️ Lỗi đồng bộ', 'error');
+      if (!silent) showGistStatus(`Lỗi đẩy Gist: ${err.message}`, true);
+      return false;
+    }
+  }
+
+  function autoSyncPush() {
+    const cfg = loadGistConfig();
+    if (cfg.token) {
+      pushToGist(true);
     }
   }
 
@@ -920,6 +972,16 @@
     saveStore();
     renderSavedRosterList();
     renderAll();
+    autoSyncPush();
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      const cfg = loadGistConfig();
+      if (cfg.gistId && Date.now() - lastPullAt > 30000) {
+        pullFromGist(cfg.gistId, true);
+      }
+    }
   });
 
   // --- Init ---
