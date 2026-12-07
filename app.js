@@ -26,8 +26,8 @@
     focusNormName: DEFAULT_FOCUS_NORM
   };
 
-  let viewYear = 2026;
-  let viewMonth = 12; // 1-12
+  let viewYear = new Date().getFullYear();
+  let viewMonth = new Date().getMonth() + 1; // 1-12
   let selectedISO = null;
 
   // DOM refs
@@ -68,7 +68,6 @@
   const fileInput = document.getElementById('fileInput');
   const csvPasteInput = document.getElementById('csvPasteInput');
   const parsePasteBtn = document.getElementById('parsePasteBtn');
-  const loadSampleBtn = document.getElementById('loadSampleBtn');
   const uploadStatus = document.getElementById('uploadStatus');
 
   const savedRosterList = document.getElementById('savedRosterList');
@@ -107,18 +106,7 @@
     } catch (err) {
       console.error('Lỗi đọc localStorage:', err);
     }
-
-    // Lần đầu mở trang: nạp dữ liệu mẫu
-    if (window.SAMPLE_ROSTER_CSV) {
-      try {
-        const sample = parseRosterRows(parseCSV(window.SAMPLE_ROSTER_CSV), 'Dữ liệu mẫu 1/12 - 15/12/2026');
-        store.rosters = [sample];
-        store.focusNormName = DEFAULT_FOCUS_NORM;
-        saveStore();
-      } catch (err) {
-        console.error('Lỗi nạp dữ liệu mẫu:', err);
-      }
-    }
+    store = { rosters: [], focusNormName: DEFAULT_FOCUS_NORM };
   }
 
   function upsertRoster(roster) {
@@ -900,15 +888,6 @@
       csvPasteInput.value = '';
     } catch (err) {
       showUploadStatus(`Lỗi phân tích CSV: ${err.message}`, true);
-    }
-  });
-
-  loadSampleBtn.addEventListener('click', () => {
-    try {
-      const sample = parseRosterRows(parseCSV(window.SAMPLE_ROSTER_CSV), 'Dữ liệu mẫu 1/12 - 15/12/2026');
-      handleParsedRoster(sample);
-    } catch (err) {
-      showUploadStatus(`Lỗi nạp mẫu: ${err.message}`, true);
     }
   });
 
