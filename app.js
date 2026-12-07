@@ -2,6 +2,8 @@
   'use strict';
 
   const STORAGE_KEY = 'doe_roster_store_v1';
+  const GIST_CFG_KEY = 'doe_roster_gist_cfg_v1';
+  const GIST_FILENAME = 'doe-rosters-backup.json';
   const DEFAULT_FOCUS_NORM = 'ly ngoc thong';
 
   const {
@@ -11,7 +13,11 @@
     formatDateVN,
     getWeekdayVN,
     classifyShift,
-    formatShiftLabel
+    formatShiftLabel,
+    formatShiftRange,
+    getShiftOverlap,
+    isFocusPerson,
+    expandSheetMerges
   } = window.RosterParser;
 
   // State
@@ -66,6 +72,12 @@
   const uploadStatus = document.getElementById('uploadStatus');
 
   const savedRosterList = document.getElementById('savedRosterList');
+  const gistIdInput = document.getElementById('gistIdInput');
+  const gistTokenInput = document.getElementById('gistTokenInput');
+  const gistPullBtn = document.getElementById('gistPullBtn');
+  const gistPushBtn = document.getElementById('gistPushBtn');
+  const gistShareBtn = document.getElementById('gistShareBtn');
+  const gistStatus = document.getElementById('gistStatus');
   const exportJsonBtn = document.getElementById('exportJsonBtn');
   const importJsonInput = document.getElementById('importJsonInput');
   const clearAllBtn = document.getElementById('clearAllBtn');
@@ -163,7 +175,7 @@
   function renderFocusPersonBadge() {
     let matched = null;
     for (const roster of store.rosters) {
-      const found = roster.staff.find((p) => p.normName === DEFAULT_FOCUS_NORM);
+      const found = roster.staff.find((p) => isFocusPerson(p));
       if (found) {
         matched = found;
         break;
@@ -206,7 +218,7 @@
 
     const dates = Object.keys(dayMap).sort();
     for (const iso of dates) {
-      const entry = dayMap[iso].entries.find((e) => e.normName === store.focusNormName);
+      const entry = dayMap[iso].entries.find((e) => isFocusPerson(e));
       if (!entry || !entry.shift) continue;
 
       const kind = classifyShift(entry.shift);
@@ -309,7 +321,7 @@
       cell.appendChild(top);
 
       if (dayData) {
-        const focusEntry = dayData.entries.find((e) => e.normName === store.focusNormName);
+        const focusEntry = dayData.entries.find((e) => isFocusPerson(e));
         if (focusEntry && focusEntry.shift) {
           const kind = classifyShift(focusEntry.shift);
           const pill = document.createElement('div');
@@ -329,7 +341,7 @@
 
           if (kind !== 'off') {
             const sameCount = dayData.entries.filter(
-              (e) => e.normName !== store.focusNormName && e.shift === focusEntry.shift
+              (e) => !isFocusPerson(e) && e.shift === focusEntry.shift
             ).length;
             const coEl = document.createElement('div');
             coEl.className = 'coworker-mini';
@@ -389,10 +401,10 @@
     if (dayData.approver) metaParts.push(`Người duyệt: ${dayData.approver}`);
     detailMetaNote.textContent = metaParts.join(' • ');
 
-    const focusEntry = dayData.entries.find((e) => e.normName === store.focusNormName);
+    const focusEntry = dayData.entries.find((e) => isFocusPerson(e));
     if (focusEntry) {
       const kind = classifyShift(focusEntry.shift);
-      const shiftDisplay = formatShiftLabel(focusEntry.shift);
+      const shiftDisplay = formatShiftRange(focusEntry.shift);
       focusDayCard.innerHTML = `
         <div class="focus-card-top">
           <div>
@@ -430,7 +442,7 @@
     const selectedRole = roleFilter.value;
 
     const others = dayData.entries.filter((e) => {
-      if (e.normName === store.focusNormName) return false;
+      if (isFocusPerson(e)) return false;
       if (query) {
         const matchName = e.normName.includes(query);
         const matchPhone = e.phones.some((p) => p.includes(query));
@@ -491,7 +503,9 @@
 
         const title = document.createElement('div');
         title.className = 'shift-group-title';
-        title.innerHTML = `<span class="badge-shift shift-${kind}">Ca ${escapeHtml(formatShiftLabel(key))}</span> <span>(${otherShiftsMap.get(key).length} người)</span>`;
+        const overlap = focusIsWorking ? getShiftOverlap(focusShift, key) : null;
+        const overlapHtml = overlap ? `<span class="overlap-badge">${escapeHtml(overlap.label)}</span>` : '';
+        title.innerHTML = `<span class="badge-shift shift-${kind}">Ca ${escapeHtml(formatShiftRange(key))}</span> <span>(${otherShiftsMap.get(key).length} người)</span> ${overlapHtml}`;
         group.appendChild(title);
 
         const list = document.createElement('div');
@@ -584,6 +598,7 @@
         try {
           const wb = window.XLSX.read(e.target.result, { type: 'array' });
           const firstSheet = wb.Sheets[wb.SheetNames[0]];
+          expandSheetMerges(firstSheet, window.XLSX);
           const rows = window.XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
           const roster = parseRosterRows(rows, file.name);
           handleParsedRoster(roster);
@@ -637,6 +652,111 @@
       });
 
       savedRosterList.appendChild(item);
+    }
+  }
+
+  // --- GitHub Gist Sync ---
+  function loadGistConfig() {
+    try {
+      const raw = localStorage.getItem(GIST_CFG_KEY);
+      return raw ? JSON.parse(raw) : { gistId: '', token: '' };
+    } catch {
+      return { gistId: '', token: '' };
+    }
+  }
+
+  function saveGistConfig(cfg) {
+    try {
+      localStorage.setItem(GIST_CFG_KEY, JSON.stringify(cfg));
+    } catch (err) {
+      console.error('Lỗi lưu cấu hình Gist:', err);
+    }
+  }
+
+  function showGistStatus(msg, isError = false) {
+    if (!gistStatus) return;
+    gistStatus.textContent = msg;
+    gistStatus.className = `upload-status ${isError ? 'error' : 'success'}`;
+  }
+
+  async function pullFromGist(gistId, silent = false) {
+    const id = (gistId || '').trim();
+    if (!id) {
+      if (!silent) showGistStatus('Vui lòng nhập Gist ID để tải lịch về.', true);
+      return false;
+    }
+    try {
+      if (!silent) showGistStatus('Đang tải dữ liệu từ GitHub Gist...');
+      const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(id)}`, {
+        headers: { Accept: 'application/vnd.github+json' }
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status} — kiểm tra lại Gist ID.`);
+      const data = await res.json();
+      const fileObj = (data.files && (data.files[GIST_FILENAME] || Object.values(data.files)[0])) || null;
+      if (!fileObj || !fileObj.content) {
+        throw new Error('Gist không chứa dữ liệu lịch hợp lệ.');
+      }
+      const imported = JSON.parse(fileObj.content);
+      if (!imported || !Array.isArray(imported.rosters)) {
+        throw new Error('Dữ liệu trong Gist không đúng định dạng.');
+      }
+      for (const r of imported.rosters) {
+        upsertRoster(r);
+      }
+      saveGistConfig({ gistId: id, token: gistTokenInput ? gistTokenInput.value.trim() : loadGistConfig().token });
+      renderSavedRosterList();
+      renderAll();
+      if (!silent) showGistStatus(`Đã tải ${imported.rosters.length} kỳ lịch từ Gist!`);
+      return true;
+    } catch (err) {
+      if (!silent) showGistStatus(`Lỗi tải Gist: ${err.message}`, true);
+      return false;
+    }
+  }
+
+  async function pushToGist() {
+    const id = gistIdInput.value.trim();
+    const token = gistTokenInput.value.trim();
+    if (!token) {
+      showGistStatus('Cần nhập GitHub Token (quyền gist) để đẩy dữ liệu lên.', true);
+      return;
+    }
+    try {
+      showGistStatus('Đang đẩy lịch lên GitHub Gist...');
+      const payload = {
+        description: 'DOE Roster Calendar Backup (Lý Ngọc Thông)',
+        public: false,
+        files: {
+          [GIST_FILENAME]: {
+            content: JSON.stringify(store, null, 2)
+          }
+        }
+      };
+
+      const url = id
+        ? `https://api.github.com/gists/${encodeURIComponent(id)}`
+        : 'https://api.github.com/gists';
+      const method = id ? 'PATCH' : 'POST';
+
+      const res = await fetch(url, {
+        method,
+        headers: {
+          Accept: 'application/vnd.github+json',
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.message || `HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      gistIdInput.value = data.id;
+      saveGistConfig({ gistId: data.id, token });
+      showGistStatus(`Đã đồng bộ lên Gist thành công! Gist ID: ${data.id}`);
+    } catch (err) {
+      showGistStatus(`Lỗi đẩy Gist: ${err.message}`, true);
     }
   }
 
@@ -699,9 +819,42 @@
   });
 
   manageBtn.addEventListener('click', () => {
+    const cfg = loadGistConfig();
+    if (gistIdInput) gistIdInput.value = cfg.gistId || '';
+    if (gistTokenInput) gistTokenInput.value = cfg.token || '';
+    if (gistStatus) gistStatus.classList.add('hidden');
     renderSavedRosterList();
     openModal(manageModal);
   });
+
+  if (gistPullBtn) {
+    gistPullBtn.addEventListener('click', () => {
+      pullFromGist(gistIdInput.value);
+    });
+  }
+
+  if (gistPushBtn) {
+    gistPushBtn.addEventListener('click', () => {
+      pushToGist();
+    });
+  }
+
+  if (gistShareBtn) {
+    gistShareBtn.addEventListener('click', async () => {
+      const id = gistIdInput.value.trim();
+      if (!id) {
+        showGistStatus('Chưa có Gist ID. Hãy bấm "Đẩy lên Gist" trước để tạo.', true);
+        return;
+      }
+      const shareUrl = `${window.location.origin}${window.location.pathname}?gist=${encodeURIComponent(id)}`;
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        showGistStatus(`Đã copy link: ${shareUrl}`);
+      } catch {
+        showGistStatus(`Link chia sẻ: ${shareUrl}`);
+      }
+    });
+  }
 
   document.querySelectorAll('[data-close]').forEach((el) => {
     el.addEventListener('click', () => {
@@ -807,6 +960,15 @@
 
   // --- Init ---
   loadStore();
+
+  // Nếu URL có ?gist=... thì lưu Gist ID và tự tải dữ liệu mới nhất
+  const urlParams = new URLSearchParams(window.location.search);
+  const urlGistId = urlParams.get('gist');
+  if (urlGistId) {
+    const cfg = loadGistConfig();
+    saveGistConfig({ gistId: urlGistId.trim(), token: cfg.token || '' });
+  }
+
   if (store.rosters.length > 0) {
     const latest = store.rosters[store.rosters.length - 1];
     const [y, m] = latest.startISO.split('-').map(Number);
@@ -818,4 +980,16 @@
       : latest.startISO;
   }
   renderAll();
+
+  const activeGistCfg = loadGistConfig();
+  if (activeGistCfg.gistId) {
+    pullFromGist(activeGistCfg.gistId, true);
+  }
+
+  // Đăng ký Service Worker để dùng offline sau lần mở đầu tiên
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
 })();

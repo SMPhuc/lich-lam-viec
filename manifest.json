@@ -1,0 +1,16 @@
+{
+  "name": "Lịch Làm Việc — Lý Ngọc Thông",
+  "short_name": "Lịch Làm Việc",
+  "description": "Phân tích và theo dõi lịch làm việc DOE ROSTER cho Lý Ngọc Thông",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f6fb",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232563eb'/><text x='50' y='67' font-size='56' text-anchor='middle' fill='white'>📅</text></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}

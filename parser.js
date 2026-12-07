@@ -320,6 +320,99 @@
     };
   }
 
+  const SHIFT_WINDOWS = {
+    '0': [0, 6],
+    '5': [5, 13],
+    '6': [6, 14],
+    '7': [7, 16],
+    '8': [8, 17],
+    '9': [9, 18],
+    '10': [10, 19],
+    '14': [14, 22],
+    '17': [17, 25],
+    '20': [20, 27],
+    '22': [22, 28]
+  };
+
+  function formatHourMod24(h) {
+    const mod = ((h % 24) + 24) % 24;
+    return `${String(mod).padStart(h >= 24 ? 2 : 1, '0')}h`;
+  }
+
+  function getShiftWindow(shift) {
+    const s = cellStr(shift);
+    if (!s || classifyShift(s) === 'off') return null;
+    if (SHIFT_WINDOWS[s]) return SHIFT_WINDOWS[s];
+    const num = parseInt(s, 10);
+    if (!isNaN(num) && SHIFT_WINDOWS[String(num)]) {
+      return SHIFT_WINDOWS[String(num)];
+    }
+    return null;
+  }
+
+  function getShiftOverlap(shiftA, shiftB) {
+    const wA = getShiftWindow(shiftA);
+    const wB = getShiftWindow(shiftB);
+    if (!wA || !wB) return null;
+
+    const start = Math.max(wA[0], wB[0]);
+    const end = Math.min(wA[1], wB[1]);
+    if (end <= start) return null;
+
+    return {
+      start,
+      end,
+      hours: end - start,
+      label: `Trùng ${formatHourMod24(start)}–${formatHourMod24(end)} (${end - start}h)`
+    };
+  }
+
+  function formatShiftRange(shift) {
+    const w = getShiftWindow(shift);
+    if (w) {
+      return `${formatHourMod24(w[0])}–${formatHourMod24(w[1])}`;
+    }
+    return formatShiftLabel(shift);
+  }
+
+  function cleanPhone(p) {
+    return String(p || '').replace(/[\s.\-()]/g, '');
+  }
+
+  function isFocusPerson(person, targetNorm = 'ly ngoc thong', targetPhone = '0397090051') {
+    if (!person) return false;
+    if (person.normName === targetNorm) return true;
+    const phoneDigits = cleanPhone(targetPhone).replace(/^0/, '');
+    if (Array.isArray(person.phones)) {
+      for (const p of person.phones) {
+        const cleaned = cleanPhone(p);
+        if (cleaned && (cleaned === targetPhone || cleaned.endsWith(phoneDigits))) {
+          return true;
+        }
+      }
+    }
+    if (person.normName && person.normName.includes('ngoc thong')) return true;
+    return false;
+  }
+
+  function expandSheetMerges(ws, XLSX) {
+    if (!ws || !ws['!merges'] || !XLSX || !XLSX.utils) return;
+    for (const merge of ws['!merges']) {
+      const startAddr = XLSX.utils.encode_cell(merge.s);
+      const startCell = ws[startAddr];
+      if (!startCell) continue;
+      for (let r = merge.s.r; r <= merge.e.r; r++) {
+        for (let c = merge.s.c; c <= merge.e.c; c++) {
+          if (r === merge.s.r && c === merge.s.c) continue;
+          const addr = XLSX.utils.encode_cell({ r, c });
+          if (!ws[addr] || ws[addr].v === undefined || ws[addr].v === '') {
+            ws[addr] = { t: startCell.t, v: startCell.v, w: startCell.w };
+          }
+        }
+      }
+    }
+  }
+
   function classifyShift(shift) {
     const s = cellStr(shift).toUpperCase();
     if (!s) return 'empty';
@@ -347,6 +440,10 @@
     formatDateVN,
     getWeekdayVN,
     classifyShift,
-    formatShiftLabel
+    formatShiftLabel,
+    formatShiftRange,
+    getShiftOverlap,
+    isFocusPerson,
+    expandSheetMerges
   };
 })(window);

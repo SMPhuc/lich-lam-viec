@@ -3,9 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#2563eb" />
   <title>Lịch Làm Việc — Lý Ngọc Thông</title>
+  <link rel="manifest" href="manifest.json" />
   <link rel="stylesheet" href="styles.css" />
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+  <script src="vendor/xlsx.full.min.js" defer></script>
 </head>
 <body>
   <div class="app-shell">
@@ -189,6 +191,24 @@
         </p>
 
         <div id="savedRosterList" class="saved-roster-list"></div>
+
+        <!-- GitHub Gist Sync -->
+        <div class="gist-sync-box">
+          <h3>☁️ Đồng bộ online qua GitHub Gist</h3>
+          <p class="manage-hint">
+            Dùng chung lịch giữa máy tính và điện thoại. Chỉ cần <strong>Gist ID</strong> để xem/tải về; thêm <strong>GitHub Token (quyền gist)</strong> ở máy dùng để tải lịch mới lên.
+          </p>
+          <div class="gist-fields">
+            <input type="text" id="gistIdInput" class="search-input" placeholder="Gist ID (để trống nếu muốn tạo Gist mới)" />
+            <input type="password" id="gistTokenInput" class="search-input" placeholder="GitHub Token (ghp_... — lưu riêng trên máy này)" />
+          </div>
+          <div class="modal-inline-actions">
+            <button id="gistPullBtn" class="btn btn-secondary" type="button">⬇ Tải từ Gist</button>
+            <button id="gistPushBtn" class="btn btn-primary" type="button">⬆ Đẩy lên Gist</button>
+            <button id="gistShareBtn" class="btn btn-ghost" type="button">🔗 Copy link mở trên ĐT</button>
+          </div>
+          <div id="gistStatus" class="upload-status hidden"></div>
+        </div>
 
         <div class="backup-actions">
           <button id="exportJsonBtn" class="btn btn-secondary">⬇ Xuất sao lưu (.json)</button>
