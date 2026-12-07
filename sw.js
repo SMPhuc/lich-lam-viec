@@ -1,4 +1,4 @@
-const CACHE_NAME = 'doe-roster-v4';
+const CACHE_NAME = 'doe-roster-v5';
 const ASSETS = [
   './',
   './index.html',
@@ -26,22 +26,18 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
-  // Không cache API GitHub Gist để luôn lấy dữ liệu mới nhất khi có mạng
   if (url.hostname === 'api.github.com') return;
 
+  // Network-first để luôn nhận bản mới đồng bộ giữa HTML/JS/CSS; mất mạng mới dùng cache
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const fetchPromise = fetch(event.request)
-        .then((res) => {
-          if (res && res.status === 200 && url.origin === self.location.origin) {
-            const clone = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-          }
-          return res;
-        })
-        .catch(() => cached);
-
-      return cached || fetchPromise;
-    })
+    fetch(event.request)
+      .then((res) => {
+        if (res && res.status === 200 && url.origin === self.location.origin) {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        }
+        return res;
+      })
+      .catch(() => caches.match(event.request))
   );
 });
