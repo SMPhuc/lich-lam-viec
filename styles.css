@@ -103,15 +103,14 @@ body {
   font-weight: 600;
 }
 
-.focus-select {
+.focus-name-badge {
   font-size: 13px;
   font-weight: 700;
   color: var(--primary);
   background: var(--primary-soft);
   border: 1px solid var(--primary-border);
   border-radius: 999px;
-  padding: 3px 10px;
-  cursor: pointer;
+  padding: 2px 10px;
 }
 
 .phone-chip {
@@ -329,7 +328,7 @@ body {
 /* Weekday Header */
 .weekday-header {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 6px;
   margin-bottom: 6px;
   text-align: center;
@@ -345,11 +344,12 @@ body {
 /* Calendar Grid */
 .calendar-grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 6px;
 }
 
 .day-cell {
+  min-width: 0;
   min-height: 102px;
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -360,6 +360,7 @@ body {
   justify-content: space-between;
   gap: 5px;
   cursor: pointer;
+  overflow: hidden;
   transition: border-color 0.15s, box-shadow 0.15s, transform 0.1s;
   text-align: left;
 }
@@ -464,6 +465,20 @@ body {
   top: 16px;
   max-height: calc(100vh - 32px);
   overflow-y: auto;
+}
+
+.detail-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.btn-mobile-only {
+  display: none;
+  padding: 5px 10px;
+  font-size: 12px;
+  white-space: nowrap;
 }
 
 .detail-date-row {
@@ -864,28 +879,103 @@ body {
     position: static;
     max-height: none;
   }
+  .btn-mobile-only {
+    display: inline-flex;
+  }
 }
 
 @media (max-width: 640px) {
   .app-shell {
-    padding: 10px 10px 24px;
+    padding: 8px 8px 56px;
+  }
+  .topbar {
+    padding: 10px 12px;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .brand-icon {
+    width: 34px;
+    height: 34px;
+    font-size: 18px;
+  }
+  .brand-title {
+    font-size: 15px;
+  }
+  .topbar-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .month-nav {
+    flex: 1;
+    justify-content: space-between;
+  }
+  .btn {
+    padding: 7px 10px;
+    font-size: 12px;
   }
   .stats-bar {
     grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .stat-card {
+    padding: 8px 10px;
+  }
+  .stat-value {
+    font-size: 19px;
   }
   .stat-wide,
   .stat-meta {
     grid-column: 1 / -1;
   }
+  .calendar-panel,
+  .detail-panel {
+    padding: 10px 8px;
+  }
+  .calendar-legend {
+    gap: 8px 12px;
+    font-size: 11px;
+    margin-bottom: 8px;
+  }
+  .weekday-header,
+  .calendar-grid {
+    gap: 4px;
+  }
   .day-cell {
-    min-height: 78px;
-    padding: 5px 4px;
+    min-height: 72px;
+    padding: 4px 3px;
+    border-radius: 8px;
+    gap: 3px;
+  }
+  .day-top {
+    gap: 2px;
+  }
+  .day-num {
+    font-size: 11px;
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+  }
+  .day-note-tag {
+    font-size: 8px;
+    padding: 1px 3px;
+    max-width: 100%;
   }
   .shift-pill {
     font-size: 10px;
     padding: 3px 4px;
     flex-direction: column;
     align-items: flex-start;
+    gap: 2px;
+    width: 100%;
+  }
+  .role-tag {
+    font-size: 9px;
+    padding: 0 4px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .coworker-mini {
     display: none;

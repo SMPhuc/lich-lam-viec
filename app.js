@@ -25,7 +25,7 @@
   let selectedISO = null;
 
   // DOM refs
-  const focusPersonSelect = document.getElementById('focusPersonSelect');
+  const focusPersonName = document.getElementById('focusPersonName');
   const focusPhoneBadge = document.getElementById('focusPhoneBadge');
   const currentMonthLabel = document.getElementById('currentMonthLabel');
   const prevMonthBtn = document.getElementById('prevMonthBtn');
@@ -40,6 +40,9 @@
   const activePeriods = document.getElementById('activePeriods');
 
   const calendarGrid = document.getElementById('calendarGrid');
+  const calendarPanel = document.querySelector('.calendar-panel');
+  const detailPanel = document.getElementById('detailPanel');
+  const backToCalBtn = document.getElementById('backToCalBtn');
   const detailDateTitle = document.getElementById('detailDateTitle');
   const detailWeekdayBadge = document.getElementById('detailWeekdayBadge');
   const detailMetaNote = document.getElementById('detailMetaNote');
@@ -157,55 +160,23 @@
     return { dayMap, matchedPeriods };
   }
 
-  function getAllStaffOptions() {
-    const map = new Map();
+  function renderFocusPersonBadge() {
+    let matched = null;
     for (const roster of store.rosters) {
-      for (const p of roster.staff) {
-        if (!map.has(p.normName)) {
-          map.set(p.normName, { name: p.name, normName: p.normName, phones: p.phones || [] });
-        }
+      const found = roster.staff.find((p) => p.normName === DEFAULT_FOCUS_NORM);
+      if (found) {
+        matched = found;
+        break;
       }
     }
-    return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name, 'vi'));
-  }
-
-  function renderFocusPersonSelect() {
-    const list = getAllStaffOptions();
-    focusPersonSelect.innerHTML = '';
-
-    if (list.length === 0) {
-      const opt = document.createElement('option');
-      opt.value = DEFAULT_FOCUS_NORM;
-      opt.textContent = 'LÝ NGỌC THÔNG (Chưa có dữ liệu)';
-      focusPersonSelect.appendChild(opt);
-      focusPhoneBadge.textContent = '';
-      return;
-    }
-
-    let found = false;
-    for (const p of list) {
-      const opt = document.createElement('option');
-      opt.value = p.normName;
-      opt.textContent = p.name;
-      if (p.normName === store.focusNormName) {
-        opt.selected = true;
-        found = true;
-        focusPhoneBadge.textContent = p.phones.length ? `📞 ${p.phones.join(' / ')}` : '';
-      }
-      focusPersonSelect.appendChild(opt);
-    }
-
-    if (!found) {
-      const defaultOpt = list.find((p) => p.normName === DEFAULT_FOCUS_NORM) || list[0];
-      store.focusNormName = defaultOpt.normName;
-      focusPersonSelect.value = defaultOpt.normName;
-      focusPhoneBadge.textContent = defaultOpt.phones.length ? `📞 ${defaultOpt.phones.join(' / ')}` : '';
-    }
+    focusPersonName.textContent = matched ? matched.name : 'LÝ NGỌC THÔNG';
+    focusPhoneBadge.textContent = matched && matched.phones.length ? `📞 ${matched.phones.join(' / ')}` : '';
   }
 
   // --- Render Stats & Calendar ---
   function renderAll() {
-    renderFocusPersonSelect();
+    store.focusNormName = DEFAULT_FOCUS_NORM;
+    renderFocusPersonBadge();
     currentMonthLabel.textContent = `Tháng ${viewMonth}/${viewYear}`;
 
     const { dayMap, matchedPeriods } = getMonthDayMap(viewYear, viewMonth);
@@ -387,6 +358,9 @@
         selectedISO = iso;
         renderCalendarGrid(dayMap);
         renderDayDetail(dayData || null, iso);
+        if (window.innerWidth <= 1024 && detailPanel) {
+          detailPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
       });
 
       calendarGrid.appendChild(cell);
@@ -675,11 +649,13 @@
   }
 
   // --- Events ---
-  focusPersonSelect.addEventListener('change', () => {
-    store.focusNormName = focusPersonSelect.value;
-    saveStore();
-    renderAll();
-  });
+  if (backToCalBtn) {
+    backToCalBtn.addEventListener('click', () => {
+      if (calendarPanel) {
+        calendarPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  }
 
   prevMonthBtn.addEventListener('click', () => {
     viewMonth--;

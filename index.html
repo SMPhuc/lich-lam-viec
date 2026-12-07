@@ -17,7 +17,7 @@
           <h1 class="brand-title">Lịch Làm Việc Cá Nhân</h1>
           <div class="focus-pill-row">
             <span class="focus-label">Trọng tâm:</span>
-            <select id="focusPersonSelect" class="focus-select" title="Chọn nhân viên trọng tâm"></select>
+            <span id="focusPersonName" class="focus-name-badge">LÝ NGỌC THÔNG</span>
             <span id="focusPhoneBadge" class="phone-chip"></span>
           </div>
         </div>
@@ -89,6 +89,7 @@
             </div>
             <p id="detailMetaNote" class="detail-meta-note"></p>
           </div>
+          <button id="backToCalBtn" class="btn btn-ghost btn-mobile-only" type="button">▲ Về lịch</button>
         </div>
 
         <!-- Focus Person Card -->
@@ -116,19 +117,19 @@
           <div id="sameShiftList" class="colleague-list"></div>
         </div>
 
-        <!-- Other shift colleagues -->
-        <div class="colleague-section">
-          <div class="section-head">
-            <h3>Làm KHÁC CA trong ngày</h3>
-            <span id="otherShiftCount" class="count-badge">0</span>
-          </div>
-          <div id="otherShiftList" class="colleague-groups"></div>
-        </div>
-
-        <!-- Off colleagues -->
+        <!-- Other shift colleagues (collapsed by default) -->
         <details class="colleague-section off-details">
           <summary class="section-head clickable">
-            <h3>Nghỉ tuần (NT)</h3>
+            <h3>Làm KHÁC CA trong ngày ▾</h3>
+            <span id="otherShiftCount" class="count-badge">0</span>
+          </summary>
+          <div id="otherShiftList" class="colleague-groups"></div>
+        </details>
+
+        <!-- Off colleagues (collapsed by default) -->
+        <details class="colleague-section off-details">
+          <summary class="section-head clickable">
+            <h3>Nghỉ tuần (NT) ▾</h3>
             <span id="offShiftCount" class="count-badge">0</span>
           </summary>
           <div id="offShiftList" class="colleague-list"></div>
