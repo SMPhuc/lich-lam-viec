@@ -51,7 +51,6 @@
   const backToCalBtn = document.getElementById('backToCalBtn');
   const detailDateTitle = document.getElementById('detailDateTitle');
   const detailWeekdayBadge = document.getElementById('detailWeekdayBadge');
-  const detailMetaNote = document.getElementById('detailMetaNote');
   const focusDayCard = document.getElementById('focusDayCard');
   const colleagueSearch = document.getElementById('colleagueSearch');
   const roleFilter = document.getElementById('roleFilter');
@@ -298,14 +297,6 @@
       numEl.textContent = day;
       top.appendChild(numEl);
 
-      if (dayData && dayData.note) {
-        const noteEl = document.createElement('span');
-        noteEl.className = 'day-note-tag';
-        noteEl.textContent = dayData.note;
-        noteEl.title = dayData.note;
-        top.appendChild(noteEl);
-      }
-
       cell.appendChild(top);
 
       if (dayData) {
@@ -373,7 +364,6 @@
     detailWeekdayBadge.textContent = getWeekdayVN(iso);
 
     if (!dayData) {
-      detailMetaNote.textContent = '';
       focusDayCard.innerHTML = '<div class="empty-hint">Chưa có dữ liệu lịch cho ngày này. Hãy bấm "+ Tải lịch mới" để thêm file.</div>';
       sameShiftCount.textContent = '0';
       otherShiftCount.textContent = '0';
@@ -383,11 +373,6 @@
       offShiftList.innerHTML = '';
       return;
     }
-
-    const metaParts = [];
-    if (dayData.note) metaParts.push(`Ghi chú ngày: ${dayData.note}`);
-    if (dayData.approver) metaParts.push(`Người duyệt: ${dayData.approver}`);
-    detailMetaNote.textContent = metaParts.join(' • ');
 
     const focusEntry = dayData.entries.find((e) => isFocusPerson(e));
     if (focusEntry) {
