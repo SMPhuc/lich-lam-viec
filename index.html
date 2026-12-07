@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lịch Làm Việc — Lý Ngọc Thông</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-icon" aria-hidden="true">📅</div>
+        <div>
+          <h1 class="brand-title">Lịch Làm Việc Cá Nhân</h1>
+          <div class="focus-pill-row">
+            <span class="focus-label">Trọng tâm:</span>
+            <select id="focusPersonSelect" class="focus-select" title="Chọn nhân viên trọng tâm"></select>
+            <span id="focusPhoneBadge" class="phone-chip"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="month-nav">
+          <button id="prevMonthBtn" class="icon-btn" title="Tháng trước" aria-label="Tháng trước">◀</button>
+          <span id="currentMonthLabel" class="month-label">Tháng 12/2026</span>
+          <button id="nextMonthBtn" class="icon-btn" title="Tháng sau" aria-label="Tháng sau">▶</button>
+        </div>
+        <button id="todayBtn" class="btn btn-ghost">Hôm nay</button>
+        <button id="uploadBtn" class="btn btn-primary">+ Tải lịch mới</button>
+        <button id="manageBtn" class="btn btn-secondary">Quản lý &amp; Lưu trữ</button>
+      </div>
+    </header>
+
+    <!-- Stats Strip -->
+    <section class="stats-bar" id="statsBar" aria-label="Thống kê ca làm">
+      <div class="stat-card">
+        <span class="stat-title">Ngày làm</span>
+        <strong class="stat-value" id="statWorkDays">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-title">Ngày nghỉ (NT)</span>
+        <strong class="stat-value stat-off" id="statOffDays">0</strong>
+      </div>
+      <div class="stat-card stat-wide">
+        <span class="stat-title">Phân bổ ca &amp; vị trí</span>
+        <div class="stat-chips" id="statBreakdown"></div>
+      </div>
+      <div class="stat-card stat-meta">
+        <span class="stat-title">Kỳ lịch đang hiển thị</span>
+        <div class="period-badges" id="activePeriods"></div>
+      </div>
+    </section>
+
+    <!-- Main Content: Calendar + Day Detail -->
+    <main class="main-grid">
+      <!-- Calendar Section -->
+      <section class="calendar-panel">
+        <div class="calendar-legend">
+          <span class="legend-item"><i class="dot dot-morning"></i>Ca sáng (5h–9h)</span>
+          <span class="legend-item"><i class="dot dot-afternoon"></i>Ca trưa/chiều (10h–15h)</span>
+          <span class="legend-item"><i class="dot dot-evening"></i>Ca tối/đêm (16h–0h)</span>
+          <span class="legend-item"><i class="dot dot-off"></i>Nghỉ tuần (NT)</span>
+        </div>
+
+        <div class="weekday-header">
+          <div>T2</div>
+          <div>T3</div>
+          <div>T4</div>
+          <div>T5</div>
+          <div>T6</div>
+          <div class="weekend">T7</div>
+          <div class="weekend">CN</div>
+        </div>
+
+        <div id="calendarGrid" class="calendar-grid"></div>
+      </section>
+
+      <!-- Day Detail Section -->
+      <aside class="detail-panel" id="detailPanel">
+        <div class="detail-header">
+          <div>
+            <div class="detail-date-row">
+              <h2 id="detailDateTitle">Chọn một ngày</h2>
+              <span id="detailWeekdayBadge" class="weekday-badge"></span>
+            </div>
+            <p id="detailMetaNote" class="detail-meta-note"></p>
+          </div>
+        </div>
+
+        <!-- Focus Person Card -->
+        <div id="focusDayCard" class="focus-day-card"></div>
+
+        <!-- Filter colleagues -->
+        <div class="colleague-filters">
+          <input
+            type="search"
+            id="colleagueSearch"
+            class="search-input"
+            placeholder="Tìm tên đồng nghiệp hoặc SĐT..."
+          />
+          <select id="roleFilter" class="role-select" title="Lọc theo vị trí">
+            <option value="">Tất cả vị trí</option>
+          </select>
+        </div>
+
+        <!-- Same shift colleagues -->
+        <div class="colleague-section">
+          <div class="section-head">
+            <h3>Làm CÙNG CA</h3>
+            <span id="sameShiftCount" class="count-badge count-primary">0</span>
+          </div>
+          <div id="sameShiftList" class="colleague-list"></div>
+        </div>
+
+        <!-- Other shift colleagues -->
+        <div class="colleague-section">
+          <div class="section-head">
+            <h3>Làm KHÁC CA trong ngày</h3>
+            <span id="otherShiftCount" class="count-badge">0</span>
+          </div>
+          <div id="otherShiftList" class="colleague-groups"></div>
+        </div>
+
+        <!-- Off colleagues -->
+        <details class="colleague-section off-details">
+          <summary class="section-head clickable">
+            <h3>Nghỉ tuần (NT)</h3>
+            <span id="offShiftCount" class="count-badge">0</span>
+          </summary>
+          <div id="offShiftList" class="colleague-list"></div>
+        </details>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Upload Modal -->
+  <div id="uploadModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="uploadModalTitle">
+    <div class="modal-backdrop" data-close="uploadModal"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="uploadModalTitle">Tải lên lịch làm việc mới</h2>
+        <button class="icon-btn" data-close="uploadModal" aria-label="Đóng">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="dropZone" class="drop-zone">
+          <div class="drop-icon">📄</div>
+          <p class="drop-title">Kéo thả file <strong>.CSV</strong> hoặc <strong>.XLSX / .XLS</strong> vào đây</p>
+          <p class="drop-sub">Theo đúng mẫu DOE ROSTER (lưu tự động trên trình duyệt)</p>
+          <label class="btn btn-primary file-label">
+            Chọn file từ máy
+            <input type="file" id="fileInput" accept=".csv,.xlsx,.xls" hidden />
+          </label>
+        </div>
+
+        <div class="divider-text"><span>hoặc dán trực tiếp nội dung CSV</span></div>
+
+        <textarea
+          id="csvPasteInput"
+          class="csv-textarea"
+          rows="5"
+          placeholder="Dán nội dung CSV từ file DOE ROSTER vào đây..."
+        ></textarea>
+        <div class="modal-inline-actions">
+          <button id="parsePasteBtn" class="btn btn-secondary">Phân tích nội dung đã dán</button>
+          <button id="loadSampleBtn" class="btn btn-ghost">Nạp lại dữ liệu mẫu (1/12 - 15/12)</button>
+        </div>
+
+        <div id="uploadStatus" class="upload-status hidden"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Manage Rosters Modal -->
+  <div id="manageModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="manageModalTitle">
+    <div class="modal-backdrop" data-close="manageModal"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="manageModalTitle">Quản lý &amp; Sao lưu lịch đã lưu</h2>
+        <button class="icon-btn" data-close="manageModal" aria-label="Đóng">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="manage-hint">
+          Dữ liệu được lưu cục bộ trên trình duyệt (<code>localStorage</code>). Bạn có thể xuất file JSON để sao lưu hoặc chuyển sang thiết bị khác.
+        </p>
+
+        <div id="savedRosterList" class="saved-roster-list"></div>
+
+        <div class="backup-actions">
+          <button id="exportJsonBtn" class="btn btn-secondary">⬇ Xuất sao lưu (.json)</button>
+          <label class="btn btn-secondary file-label">
+            ⬆ Nhập sao lưu (.json)
+            <input type="file" id="importJsonInput" accept=".json" hidden />
+          </label>
+          <button id="clearAllBtn" class="btn btn-danger">Xóa toàn bộ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="sample-data.js"></script>
+  <script src="parser.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
