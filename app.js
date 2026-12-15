@@ -3,10 +3,12 @@
 
   const STORAGE_KEY = 'doe_roster_store_v1';
   const GIST_CFG_KEY = 'doe_roster_gist_cfg_v1';
+  const FIXED_GIST_ID = 'ed175349f7264c842df13115cbf9aab2';
   const GIST_FILENAME = 'doe-rosters-backup.json';
   const DEFAULT_FOCUS_NORM = 'ly ngoc thong';
 
   const {
+    SHIFT_WINDOWS,
     parseCSV,
     parseRosterRows,
     normalizeText,
@@ -15,6 +17,7 @@
     classifyShift,
     formatShiftLabel,
     formatShiftRange,
+    getShiftWindow,
     getShiftOverlap,
     isFocusPerson,
     expandSheetMerges
@@ -56,6 +59,7 @@
   const detailDateTitle = document.getElementById('detailDateTitle');
   const detailWeekdayBadge = document.getElementById('detailWeekdayBadge');
   const focusDayCard = document.getElementById('focusDayCard');
+  const meetupBox = document.getElementById('meetupBox');
   const colleagueSearch = document.getElementById('colleagueSearch');
   const roleFilter = document.getElementById('roleFilter');
   const sameShiftCount = document.getElementById('sameShiftCount');
@@ -473,6 +477,149 @@
     }
   }
 
+  // --- Meetup Calculator & Shift Edit ---
+  function subtractInterval(intervals, cutStart, cutEnd) {
+    const out = [];
+    for (const [s, e] of intervals) {
+      if (cutEnd <= s || cutStart >= e) {
+        out.push([s, e]);
+      } else {
+        if (cutStart > s) out.push([s, cutStart]);
+        if (cutEnd < e) out.push([cutEnd, e]);
+      }
+    }
+    return out;
+  }
+
+  function intersectIntervals(listA, listB) {
+    const out = [];
+    for (const [a1, a2] of listA) {
+      for (const [b1, b2] of listB) {
+        const s = Math.max(a1, b1);
+        const e = Math.min(a2, b2);
+        if (e - s >= 0.5) out.push([s, e]);
+      }
+    }
+    return out;
+  }
+
+  function formatHourRange(s, e) {
+    return `${String(s).padStart(2, '0')}h–${String(e).padStart(2, '0')}h`;
+  }
+
+  function renderMeetupBox(iso, focusEntry) {
+    if (!meetupBox) return;
+    if (!focusEntry) {
+      meetupBox.className = 'meetup-box hidden';
+      return;
+    }
+
+    const [y, m, d] = iso.split('-').map(Number);
+    const dow = new Date(y, m - 1, d).getDay(); // 0=CN, 1=T2..6=T7
+    const isWeekend = dow === 0 || dow === 6;
+    const isBadmintonDay = dow === 1 || dow === 3; // T2 hoặc T4
+
+    // Giờ rảnh của vợ trong khung sinh hoạt 06h-23h
+    let wifeFree = [[6, 23]];
+    const wifeKind = classifyShift(focusEntry.shift);
+    if (wifeKind !== 'off' && focusEntry.shift) {
+      const w = getShiftWindow(focusEntry.shift);
+      if (w) {
+        wifeFree = subtractInterval(wifeFree, Math.max(6, w[0]), Math.min(23, w[1]));
+      }
+    }
+
+    // Giờ rảnh của bạn trong khung 06h-23h
+    let husbandBase = isWeekend ? [[6, 23]] : [[6, 8], [17, 23]];
+    const meetNormal = intersectIntervals(husbandBase, wifeFree);
+
+    let html = '';
+    let statusClass = 'meetup-box';
+
+    if (isWeekend) {
+      if (wifeKind === 'off' || !focusEntry.shift) {
+        statusClass += ' is-free';
+        html = `<div class="meetup-title">🤝 Giờ gặp nhau</div>
+          <div class="meetup-detail"><strong>Cả ngày (06h–23h)</strong> — Cuối tuần bạn nghỉ và vợ cũng nghỉ!</div>`;
+      } else if (meetNormal.length > 0) {
+        statusClass += ' is-free';
+        const txt = meetNormal.map(([s, e]) => formatHourRange(s, e)).join(', ');
+        html = `<div class="meetup-title">🤝 Giờ gặp nhau</div>
+          <div class="meetup-detail">Gặp được lúc: <strong>${txt}</strong></div>
+          <div class="meetup-note">Cuối tuần bạn rảnh cả ngày, tránh giờ vợ làm (${formatShiftRange(focusEntry.shift)}).</div>`;
+      } else {
+        statusClass += ' is-none';
+        html = `<div class="meetup-title">🤝 Giờ gặp nhau</div>
+          <div class="meetup-detail">Khó gặp trong ngày do lịch vợ bận kín khung sinh hoạt.</div>`;
+      }
+    } else if (isBadmintonDay) {
+      const husbandAfterBadminton = [[6, 8], [20, 23]];
+      const meetBadminton = intersectIntervals(husbandAfterBadminton, wifeFree);
+      const eveningNormal = meetNormal.filter(([s]) => s >= 17);
+      const eveningBadminton = meetBadminton.filter(([s]) => s >= 19);
+
+      if (meetNormal.length === 0) {
+        statusClass += ' is-none';
+        html = `<div class="meetup-title">🤝 Giờ gặp nhau</div>
+          <div class="meetup-detail">Không trùng giờ rảnh buổi tối (vợ làm ${formatShiftRange(focusEntry.shift)}, bạn làm 08h–17h).</div>`;
+      } else {
+        if (eveningBadminton.length > 0) statusClass += ' is-free';
+        const morningTxt = meetNormal.filter(([, e]) => e <= 8).map(([s, e]) => formatHourRange(s, e));
+        const parts = [];
+        if (morningTxt.length) parts.push(`Sáng: <strong>${morningTxt.join(', ')}</strong>`);
+        if (eveningBadminton.length > 0) {
+          parts.push(`Tối (nếu đánh cầu về 19h–20h): <strong>từ ${eveningBadminton[0][0] === 20 ? '19h/20h' : eveningBadminton[0][0] + 'h'}–${eveningBadminton[0][1]}h</strong>`);
+        } else if (eveningNormal.length > 0) {
+          parts.push(`Tối (chỉ gặp được nếu nghỉ đánh cầu): <strong>${eveningNormal.map(([s, e]) => formatHourRange(s, e)).join(', ')}</strong>`);
+        }
+        html = `<div class="meetup-title">🤝 Giờ gặp nhau (${dow === 1 ? 'Thứ 2' : 'Thứ 4'})</div>
+          <div class="meetup-detail">${parts.join(' • ')}</div>
+          <div class="meetup-note">Bạn làm 08h–17h, T2/T4 có thể đánh cầu đến 19h–20h.</div>`;
+      }
+    } else {
+      // T3, T5, T6
+      if (meetNormal.length === 0) {
+        statusClass += ' is-none';
+        html = `<div class="meetup-title">🤝 Giờ gặp nhau</div>
+          <div class="meetup-detail">Khó gặp trong ngày (bạn làm 08h–17h, vợ làm ${formatShiftRange(focusEntry.shift)}).</div>`;
+      } else {
+        const hasEvening = meetNormal.some(([s]) => s >= 17);
+        if (hasEvening) statusClass += ' is-free';
+        const txt = meetNormal.map(([s, e]) => formatHourRange(s, e)).join(', ');
+        html = `<div class="meetup-title">🤝 Giờ gặp nhau</div>
+          <div class="meetup-detail">Gặp được lúc: <strong>${txt}</strong></div>
+          <div class="meetup-note">Lịch bạn làm 08h–17h.</div>`;
+      }
+    }
+
+    meetupBox.className = statusClass;
+    meetupBox.innerHTML = html;
+  }
+
+  async function updateFocusShiftForDay(iso, newShift, newRole) {
+    let targetRoster = null;
+    const sorted = [...store.rosters].sort((a, b) => (a.uploadedAt || '').localeCompare(b.uploadedAt || ''));
+    for (const r of sorted) {
+      if (r.dates.some((d) => d.iso === iso)) {
+        targetRoster = r;
+      }
+    }
+    if (!targetRoster) return;
+
+    const person = targetRoster.staff.find((p) => isFocusPerson(p));
+    if (!person) return;
+
+    person.schedule[iso] = {
+      shift: newShift.trim(),
+      role: classifyShift(newShift) === 'off' ? '' : newRole.trim().toUpperCase()
+    };
+    targetRoster.uploadedAt = new Date().toISOString();
+    saveStore();
+    renderAll();
+    showToast(`✓ Đã đổi ca ngày ${formatDateVN(iso)} thành ${formatShiftRange(newShift)}!`, 'success');
+    autoSyncPush();
+  }
+
   // --- Render Day Detail ---
   function renderDayDetail(dayData, iso) {
     detailDateTitle.textContent = formatDateVN(iso);
@@ -480,6 +627,7 @@
 
     if (!dayData) {
       focusDayCard.innerHTML = '<div class="empty-hint">Chưa có dữ liệu lịch cho ngày này. Hãy bấm "+ Tải lịch mới" để thêm file.</div>';
+      if (meetupBox) meetupBox.className = 'meetup-box hidden';
       sameShiftCount.textContent = '0';
       otherShiftCount.textContent = '0';
       offShiftCount.textContent = '0';
@@ -502,12 +650,48 @@
           <div class="colleague-badges">
             <span class="badge-shift shift-${kind}">${escapeHtml(shiftDisplay)}</span>
             ${focusEntry.role ? `<span class="badge-role">${escapeHtml(focusEntry.role)}</span>` : ''}
+            <button type="button" id="editFocusShiftBtn" class="btn-edit-shift" title="Đổi ca ngày này">✏️ Đổi ca</button>
+          </div>
+        </div>
+        <div id="shiftEditForm" class="shift-edit-form hidden">
+          <select id="editShiftSelect" class="role-select">
+            <option value="NT">Nghỉ (NT)</option>
+            ${Object.keys(SHIFT_WINDOWS)
+              .sort((a, b) => getShiftSortOrder(a) - getShiftSortOrder(b))
+              .map((k) => `<option value="${k}">Ca ${formatShiftRange(k)}</option>`)
+              .join('')}
+          </select>
+          <input type="text" id="editRoleInput" class="search-input" placeholder="Vị trí (ALL, HT...)" />
+          <div class="shift-edit-actions">
+            <button type="button" id="cancelShiftEditBtn" class="btn btn-ghost">Hủy</button>
+            <button type="button" id="saveShiftEditBtn" class="btn btn-primary">Lưu đổi ca</button>
           </div>
         </div>
       `;
+
+      const editBtn = document.getElementById('editFocusShiftBtn');
+      const editForm = document.getElementById('shiftEditForm');
+      const editShiftSelect = document.getElementById('editShiftSelect');
+      const editRoleInput = document.getElementById('editRoleInput');
+      const cancelBtn = document.getElementById('cancelShiftEditBtn');
+      const saveBtn = document.getElementById('saveShiftEditBtn');
+
+      editBtn.addEventListener('click', () => {
+        editShiftSelect.value = focusEntry.shift || 'NT';
+        editRoleInput.value = focusEntry.role || '';
+        editForm.classList.toggle('hidden');
+      });
+      cancelBtn.addEventListener('click', () => {
+        editForm.classList.add('hidden');
+      });
+      saveBtn.addEventListener('click', () => {
+        updateFocusShiftForDay(iso, editShiftSelect.value, editRoleInput.value);
+      });
     } else {
       focusDayCard.innerHTML = '<div class="empty-hint">Không tìm thấy nhân viên trọng tâm trong kỳ lịch này.</div>';
     }
+
+    renderMeetupBox(iso, focusEntry);
 
     // Populate role filter options for this day
     const prevRole = roleFilter.value;
@@ -564,7 +748,7 @@
     sameShiftCount.textContent = sameShift.length;
     sameShiftList.innerHTML = '';
     if (!focusIsWorking) {
-      sameShiftList.innerHTML = '<div class="empty-hint">Hôm nay nhân viên trọng tâm nghỉ, không có ca chung.</div>';
+      sameShiftList.innerHTML = '<div class="empty-hint">HÔM NAY VỢ NGHỈ KHÔNG ĐI LÀM</div>';
     } else if (sameShift.length === 0) {
       sameShiftList.innerHTML = '<div class="empty-hint">Không có ai làm cùng ca (hoặc không khớp bộ lọc).</div>';
     } else {
@@ -776,15 +960,27 @@
   function loadGistConfig() {
     try {
       const raw = localStorage.getItem(GIST_CFG_KEY);
-      return raw ? JSON.parse(raw) : { gistId: '', token: '' };
+      const parsed = raw ? JSON.parse(raw) : {};
+      return {
+        gistId: FIXED_GIST_ID,
+        token: parsed.token || '',
+        lastSyncedSig: parsed.lastSyncedSig || ''
+      };
     } catch {
-      return { gistId: '', token: '' };
+      return { gistId: FIXED_GIST_ID, token: '', lastSyncedSig: '' };
     }
   }
 
   function saveGistConfig(cfg) {
     try {
-      localStorage.setItem(GIST_CFG_KEY, JSON.stringify(cfg));
+      localStorage.setItem(
+        GIST_CFG_KEY,
+        JSON.stringify({
+          gistId: FIXED_GIST_ID,
+          token: cfg.token || '',
+          lastSyncedSig: cfg.lastSyncedSig || ''
+        })
+      );
     } catch (err) {
       console.error('Lỗi lưu cấu hình Gist:', err);
     }
@@ -812,12 +1008,16 @@
   function getStoreSignature(rosters) {
     try {
       return JSON.stringify(
-        (rosters || []).map((r) => ({
-          id: r.id,
-          uploadedAt: r.uploadedAt || '',
-          staffCount: (r.staff || []).length,
-          datesCount: (r.dates || []).length
-        }))
+        (rosters || []).map((r) => {
+          const focus = (r.staff || []).find((p) => isFocusPerson(p));
+          return {
+            id: r.id,
+            uploadedAt: r.uploadedAt || '',
+            staffCount: (r.staff || []).length,
+            datesCount: (r.dates || []).length,
+            focusSchedule: focus ? focus.schedule : null
+          };
+        })
       );
     } catch {
       return '';
@@ -861,7 +1061,7 @@
 
   async function pullFromGist(gistId, silent = false) {
     const cfg = loadGistConfig();
-    const id = (gistId || cfg.gistId || '').trim();
+    const id = FIXED_GIST_ID;
     if (!id) {
       if (!silent) showGistStatus('Vui lòng nhập Gist ID để tải lịch về.', true);
       return false;
@@ -913,7 +1113,7 @@
 
   async function pushToGist(silent = false) {
     const cfg = loadGistConfig();
-    const id = (gistIdInput && gistIdInput.value.trim()) || cfg.gistId || '';
+    const id = FIXED_GIST_ID;
     const token = (gistTokenInput && gistTokenInput.value.trim()) || cfg.token || '';
     if (!token) {
       if (id) setSyncBadge('⚠️ Chưa đồng bộ', 'error');
@@ -1076,7 +1276,7 @@
 
   manageBtn.addEventListener('click', () => {
     const cfg = loadGistConfig();
-    if (gistIdInput) gistIdInput.value = cfg.gistId || '';
+    if (gistIdInput) gistIdInput.value = FIXED_GIST_ID;
     if (gistTokenInput) gistTokenInput.value = cfg.token || '';
     if (gistStatus) gistStatus.classList.add('hidden');
     renderSavedRosterList();

@@ -437,6 +437,7 @@
   }
 
   global.RosterParser = {
+    SHIFT_WINDOWS,
     parseCSV,
     parseRosterRows,
     normalizeText,
@@ -445,6 +446,7 @@
     classifyShift,
     formatShiftLabel,
     formatShiftRange,
+    getShiftWindow,
     getShiftOverlap,
     isFocusPerson,
     expandSheetMerges
