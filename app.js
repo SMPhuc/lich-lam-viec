@@ -229,22 +229,35 @@
     const dates = Object.keys(dayMap).sort();
     for (const iso of dates) {
       const entry = dayMap[iso].entries.find((e) => isFocusPerson(e));
-      if (!entry || !entry.shift) continue;
+      if (!entry || (!entry.shift && !entry.role)) continue;
 
-      const kind = classifyShift(entry.shift);
-      if (kind === 'off') {
-        offDays++;
-      } else {
-        workDays++;
-        shiftCounts[entry.shift] = (shiftCounts[entry.shift] || 0) + 1;
-        if (entry.role) {
-          roleCounts[entry.role] = (roleCounts[entry.role] || 0) + 1;
+      if (entry.shift) {
+        const kind = classifyShift(entry.shift);
+        if (kind === 'off') {
+          offDays++;
+        } else {
+          workDays++;
+          shiftCounts[entry.shift] = (shiftCounts[entry.shift] || 0) + 1;
         }
+      }
+      if (entry.role) {
+        roleCounts[entry.role] = (roleCounts[entry.role] || 0) + 1;
       }
     }
 
     statWorkDays.textContent = workDays;
     statOffDays.textContent = offDays;
+
+    const offCard = statOffDays.closest('.stat-card');
+    if (offCard) {
+      offCard.classList.add('clickable-card');
+      offCard.classList.toggle('is-active-card', activeShiftFilter === '__OFF__');
+      offCard.title = 'Bấm để lọc các ngày nghỉ (NT)';
+      offCard.onclick = () => {
+        activeShiftFilter = activeShiftFilter === '__OFF__' ? null : '__OFF__';
+        renderAll();
+      };
+    }
 
     statBreakdown.innerHTML = '';
     // Sắp xếp ca từ sáng đến tối
@@ -256,13 +269,13 @@
       (a, b) => b[1] - a[1] || a[0].localeCompare(b[0])
     );
 
-    if (shiftEntries.length === 0 && roleEntries.length === 0) {
+    if (shiftEntries.length === 0 && offDays === 0 && roleEntries.length === 0) {
       statBreakdown.innerHTML = '<span class="mini-chip">Chưa có dữ liệu tháng này</span>';
     } else {
       const container = document.createElement('div');
       container.className = 'stat-breakdown-rows';
 
-      if (shiftEntries.length > 0) {
+      if (shiftEntries.length > 0 || offDays > 0) {
         const shiftRow = document.createElement('div');
         shiftRow.className = 'stat-row';
         for (const [rawShift, count] of shiftEntries) {
@@ -276,6 +289,18 @@
             renderAll();
           });
           shiftRow.appendChild(chip);
+        }
+        if (offDays > 0) {
+          const offChip = document.createElement('button');
+          offChip.type = 'button';
+          offChip.className = `mini-chip clickable-chip${activeShiftFilter === '__OFF__' ? ' is-active' : ''}`;
+          offChip.textContent = `Nghỉ (NT): ${offDays}`;
+          offChip.title = 'Bấm để lọc các ngày nghỉ (NT)';
+          offChip.addEventListener('click', () => {
+            activeShiftFilter = activeShiftFilter === '__OFF__' ? null : '__OFF__';
+            renderAll();
+          });
+          shiftRow.appendChild(offChip);
         }
         container.appendChild(shiftRow);
       }
@@ -378,7 +403,11 @@
       if (dayData) {
         const focusEntry = dayData.entries.find((e) => isFocusPerson(e));
         if (activeShiftFilter || activeRoleFilter) {
-          const matchShift = !activeShiftFilter || (focusEntry && focusEntry.shift === activeShiftFilter);
+          const matchShift =
+            !activeShiftFilter ||
+            (activeShiftFilter === '__OFF__'
+              ? focusEntry && classifyShift(focusEntry.shift) === 'off'
+              : focusEntry && focusEntry.shift === activeShiftFilter);
           const matchRole = !activeRoleFilter || (focusEntry && focusEntry.role === activeRoleFilter);
           if (!matchShift || !matchRole) {
             cell.classList.add('is-dimmed');

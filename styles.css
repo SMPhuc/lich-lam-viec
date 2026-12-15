@@ -261,6 +261,20 @@ body {
   gap: 4px;
 }
 
+.stat-card.clickable-card {
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.stat-card.clickable-card:hover {
+  border-color: var(--primary);
+}
+
+.stat-card.is-active-card {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
 .stat-title {
   font-size: 11px;
   font-weight: 700;
