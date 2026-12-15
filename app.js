@@ -539,17 +539,17 @@
     if (isWeekend) {
       if (wifeKind === 'off' || !focusEntry.shift) {
         statusClass += ' is-free';
-        html = `<div class="meetup-title">💑 Giờ gặp nhau (Phúc &amp; Thông)</div>
+        html = `<div class="meetup-title">💑 Giờ gặp nhau</div>
           <div class="meetup-detail"><strong>Cả ngày (06h–23h)</strong> — Cuối tuần Phúc nghỉ và Thông cũng nghỉ!</div>`;
       } else if (meetNormal.length > 0) {
         statusClass += ' is-free';
         const txt = meetNormal.map(([s, e]) => formatHourRange(s, e)).join(', ');
-        html = `<div class="meetup-title">💑 Giờ gặp nhau (Phúc &amp; Thông)</div>
+        html = `<div class="meetup-title">💑 Giờ gặp nhau</div>
           <div class="meetup-detail">Gặp được lúc: <strong>${txt}</strong></div>
           <div class="meetup-note">Cuối tuần Phúc rảnh cả ngày, tránh giờ Thông làm (${formatShiftRange(focusEntry.shift)}).</div>`;
       } else {
         statusClass += ' is-none';
-        html = `<div class="meetup-title">💑 Giờ gặp nhau (Phúc &amp; Thông)</div>
+        html = `<div class="meetup-title">💑 Giờ gặp nhau</div>
           <div class="meetup-detail">Khó gặp trong ngày do lịch Thông bận kín khung sinh hoạt.</div>`;
       }
     } else if (isBadmintonDay) {
@@ -560,7 +560,7 @@
 
       if (meetNormal.length === 0) {
         statusClass += ' is-none';
-        html = `<div class="meetup-title">💑 Giờ gặp nhau (Phúc &amp; Thông)</div>
+        html = `<div class="meetup-title">💑 Giờ gặp nhau</div>
           <div class="meetup-detail">Không trùng giờ rảnh buổi tối (Thông làm ${formatShiftRange(focusEntry.shift)}, Phúc làm 08h–17h).</div>`;
       } else {
         if (eveningBadminton.length > 0) statusClass += ' is-free';
@@ -572,7 +572,7 @@
         } else if (eveningNormal.length > 0) {
           parts.push(`Tối (chỉ gặp được nếu Phúc nghỉ đánh cầu): <strong>${eveningNormal.map(([s, e]) => formatHourRange(s, e)).join(', ')}</strong>`);
         }
-        html = `<div class="meetup-title">💑 Giờ gặp nhau (${dow === 1 ? 'Thứ 2' : 'Thứ 4'} • Phúc &amp; Thông)</div>
+        html = `<div class="meetup-title">💑 Giờ gặp nhau (${dow === 1 ? 'Thứ 2' : 'Thứ 4'})</div>
           <div class="meetup-detail">${parts.join(' • ')}</div>
           <div class="meetup-note">Phúc làm 08h–17h, T2/T4 có thể đánh cầu đến 19h–20h.</div>`;
       }
@@ -580,13 +580,13 @@
       // T3, T5, T6
       if (meetNormal.length === 0) {
         statusClass += ' is-none';
-        html = `<div class="meetup-title">💑 Giờ gặp nhau (Phúc &amp; Thông)</div>
+        html = `<div class="meetup-title">💑 Giờ gặp nhau</div>
           <div class="meetup-detail">Khó gặp trong ngày (Phúc làm 08h–17h, Thông làm ${formatShiftRange(focusEntry.shift)}).</div>`;
       } else {
         const hasEvening = meetNormal.some(([s]) => s >= 17);
         if (hasEvening) statusClass += ' is-free';
         const txt = meetNormal.map(([s, e]) => formatHourRange(s, e)).join(', ');
-        html = `<div class="meetup-title">💑 Giờ gặp nhau (Phúc &amp; Thông)</div>
+        html = `<div class="meetup-title">💑 Giờ gặp nhau</div>
           <div class="meetup-detail">Gặp được lúc: <strong>${txt}</strong></div>
           <div class="meetup-note">Lịch Phúc làm 08h–17h.</div>`;
       }
