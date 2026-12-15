@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#2563eb" />
   <title>Lịch Làm Việc — Lý Ngọc Thông</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="styles.css?v=25" />
+  <link rel="stylesheet" href="styles.css?v=26" />
   <script src="vendor/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -162,7 +162,7 @@
     </main>
 
     <footer class="app-footer">
-      <span id="appVersionLabel">Phiên bản v25 • 15/12/2026</span>
+      <span id="appVersionLabel">Phiên bản v26 • 15/12/2026</span>
     </footer>
   </div>
 
@@ -261,7 +261,9 @@
       </div>
       <div class="modal-body">
         <p class="manage-hint">
-          Lưu lại toàn bộ các lần đổi ca và đồng bộ giữa các thiết bị. Bạn có thể bấm <strong>Hoàn tác</strong> để khôi phục lại ca trước đó.
+          • Mỗi lần đổi ca chỉ được <strong>Hoàn tác 1 lần</strong> (khôi phục lại ca/vị trí trước đó cho cả Thông và đồng nghiệp).<br />
+          • Nếu cùng 1 ngày có nhiều lần đổi ca, chỉ hoàn tác được từ <strong>lần mới nhất</strong> trở về trước.<br />
+          • Sau khi hoàn tác, log vẫn được giữ lại và có thể bấm <strong>✏️ Chỉnh lại</strong> để đổi tiếp.
         </p>
         <div id="swapHistoryList" class="saved-roster-list"></div>
       </div>
@@ -270,7 +272,7 @@
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script src="parser.js?v=25"></script>
-  <script src="app.js?v=25"></script>
+  <script src="parser.js?v=26"></script>
+  <script src="app.js?v=26"></script>
 </body>
 </html>

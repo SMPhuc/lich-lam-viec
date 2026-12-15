@@ -840,6 +840,7 @@
       return;
     }
 
+    const seenActiveIso = new Set();
     for (const h of list) {
       const item = document.createElement('div');
       item.className = `saved-roster-item${h.undone ? ' history-undone' : ''}`;
@@ -862,19 +863,25 @@
           ? `Hoàn tác lúc: ${escapeHtml(timeStr)}`
           : `Lúc: ${escapeHtml(timeStr)}${h.undone && undoneTimeStr ? ` • Đã hoàn tác lúc: ${escapeHtml(undoneTimeStr)}` : ''}`;
 
+      let actionHtml = '';
+      if (!h.undone && h.type !== 'undo') {
+        if (!seenActiveIso.has(h.iso)) {
+          seenActiveIso.add(h.iso);
+          actionHtml = '<button type="button" class="btn btn-secondary btn-undo">↩️ Hoàn tác</button>';
+        } else {
+          actionHtml = '<span class="undone-badge">Chờ hoàn tác lần mới hơn</span>';
+        }
+      } else {
+        actionHtml = '<button type="button" class="btn btn-ghost btn-readjust">✏️ Chỉnh lại</button>';
+      }
+
       item.innerHTML = `
         <div>
           <div class="saved-roster-title">Ngày ${escapeHtml(formatDateVN(h.iso))} (${escapeHtml(getWeekdayVN(h.iso))})</div>
           <div class="saved-roster-meta">${desc}</div>
           <div class="saved-roster-meta">${statusMeta}</div>
         </div>
-        <div class="colleague-badges">
-          ${
-            !h.undone && h.type !== 'undo'
-              ? '<button type="button" class="btn btn-secondary btn-undo">↩️ Hoàn tác</button>'
-              : '<button type="button" class="btn btn-ghost btn-readjust">✏️ Chỉnh lại</button>'
-          }
-        </div>
+        <div class="colleague-badges">${actionHtml}</div>
       `;
 
       const undoBtn = item.querySelector('.btn-undo');
@@ -1393,12 +1400,20 @@
     );
   }
 
+  function syncBodyScrollLock() {
+    const anyModalOpen = document.querySelector('.modal:not(.hidden)');
+    const sidebarOpen = mobileSidebar && !mobileSidebar.classList.contains('hidden');
+    document.body.classList.toggle('modal-open', Boolean(anyModalOpen || sidebarOpen));
+  }
+
   function openModal(modal) {
     modal.classList.remove('hidden');
+    syncBodyScrollLock();
   }
 
   function closeModal(modal) {
     modal.classList.add('hidden');
+    syncBodyScrollLock();
   }
 
   // --- Events ---
@@ -1430,9 +1445,11 @@
   // --- Sidebar Mobile ---
   function openSidebar() {
     if (mobileSidebar) mobileSidebar.classList.remove('hidden');
+    syncBodyScrollLock();
   }
   function closeSidebar() {
     if (mobileSidebar) mobileSidebar.classList.add('hidden');
+    syncBodyScrollLock();
   }
   if (menuToggleBtn) menuToggleBtn.addEventListener('click', openSidebar);
   if (sidebarBackdrop) sidebarBackdrop.addEventListener('click', closeSidebar);
@@ -1533,7 +1550,6 @@
     editRoleSelect.addEventListener('change', () => {
       if (editRoleSelect.value === '__CUSTOM__') {
         editRoleCustomInput.classList.remove('hidden');
-        editRoleCustomInput.focus();
       } else {
         editRoleCustomInput.classList.add('hidden');
       }
