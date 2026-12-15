@@ -805,6 +805,25 @@
     entry.undone = true;
     entry.undoneAt = new Date().toISOString();
     targetRoster.uploadedAt = new Date().toISOString();
+
+    // Lưu thêm 1 dòng log xác nhận thao tác hoàn tác vào lịch sử
+    const restoredFrom = entry.newFocus || { shift: 'NT', role: '' };
+    const restoredTo = entry.prevFocus || { shift: 'NT', role: '' };
+    store.swapHistory.unshift({
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      type: 'undo',
+      timestamp: entry.undoneAt,
+      iso: entry.iso,
+      rosterId: targetRoster.id,
+      prevFocus: restoredFrom,
+      newFocus: restoredTo,
+      colleagueNormName: entry.colleagueNormName || '',
+      colleagueName: entry.colleagueName || '',
+      prevColleague: entry.prevColleague || null,
+      undone: true,
+      undoneAt: entry.undoneAt
+    });
+
     saveStore();
     renderSwapHistoryList();
     renderAll();
@@ -825,23 +844,35 @@
       const item = document.createElement('div');
       item.className = `saved-roster-item${h.undone ? ' history-undone' : ''}`;
       const timeStr = h.timestamp ? new Date(h.timestamp).toLocaleString('vi-VN') : '';
+      const undoneTimeStr = h.undoneAt ? new Date(h.undoneAt).toLocaleString('vi-VN') : '';
       const prevTxt = `${formatShiftRange(h.prevFocus && h.prevFocus.shift)}${h.prevFocus && h.prevFocus.role ? ' (' + h.prevFocus.role + ')' : ''}`;
       const newTxt = `${formatShiftRange(h.newFocus && h.newFocus.shift)}${h.newFocus && h.newFocus.role ? ' (' + h.newFocus.role + ')' : ''}`;
-      const desc = h.colleagueName
-        ? `Đổi với <strong>${escapeHtml(h.colleagueName)}</strong>: ${escapeHtml(prevTxt)} ⇄ ${escapeHtml(newTxt)}`
-        : `Tự chỉnh: ${escapeHtml(prevTxt)} → ${escapeHtml(newTxt)}`;
+
+      let desc = '';
+      if (h.type === 'undo') {
+        desc = `<strong>↩️ Hoàn tác</strong>${h.colleagueName ? ` (với ${escapeHtml(h.colleagueName)})` : ''}: khôi phục ${escapeHtml(prevTxt)} → ${escapeHtml(newTxt)}`;
+      } else if (h.colleagueName) {
+        desc = `Đổi với <strong>${escapeHtml(h.colleagueName)}</strong>: ${escapeHtml(prevTxt)} ⇄ ${escapeHtml(newTxt)}`;
+      } else {
+        desc = `Tự chỉnh: ${escapeHtml(prevTxt)} → ${escapeHtml(newTxt)}`;
+      }
+
+      const statusMeta =
+        h.type === 'undo'
+          ? `Hoàn tác lúc: ${escapeHtml(timeStr)}`
+          : `Lúc: ${escapeHtml(timeStr)}${h.undone && undoneTimeStr ? ` • Đã hoàn tác lúc: ${escapeHtml(undoneTimeStr)}` : ''}`;
 
       item.innerHTML = `
         <div>
           <div class="saved-roster-title">Ngày ${escapeHtml(formatDateVN(h.iso))} (${escapeHtml(getWeekdayVN(h.iso))})</div>
           <div class="saved-roster-meta">${desc}</div>
-          <div class="saved-roster-meta">Lúc: ${escapeHtml(timeStr)}</div>
+          <div class="saved-roster-meta">${statusMeta}</div>
         </div>
         <div class="colleague-badges">
           ${
-            h.undone
-              ? '<span class="undone-badge">Đã hoàn tác</span>'
-              : '<button type="button" class="btn btn-secondary btn-undo">↩️ Hoàn tác</button>'
+            !h.undone && h.type !== 'undo'
+              ? '<button type="button" class="btn btn-secondary btn-undo">↩️ Hoàn tác</button>'
+              : '<button type="button" class="btn btn-ghost btn-readjust">✏️ Chỉnh lại</button>'
           }
         </div>
       `;
@@ -851,6 +882,24 @@
         undoBtn.addEventListener('click', () => {
           if (!confirm(`Hoàn tác lần đổi ca ngày ${formatDateVN(h.iso)}?`)) return;
           undoSwapEntry(h.id);
+        });
+      }
+
+      const readjustBtn = item.querySelector('.btn-readjust');
+      if (readjustBtn) {
+        readjustBtn.addEventListener('click', () => {
+          const [y, m] = h.iso.split('-').map(Number);
+          viewYear = y;
+          viewMonth = m;
+          selectedISO = h.iso;
+          closeModal(historyModal);
+          renderAll();
+          const { dayMap } = getMonthDayMap(viewYear, viewMonth);
+          const dayData = dayMap[h.iso];
+          const focusEntry = dayData && dayData.entries.find((e) => isFocusPerson(e));
+          if (dayData && focusEntry) {
+            openShiftSwapModal(h.iso, dayData, focusEntry);
+          }
         });
       }
 
