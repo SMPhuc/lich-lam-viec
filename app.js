@@ -69,9 +69,8 @@
   const manageModal = document.getElementById('manageModal');
   const dropZone = document.getElementById('dropZone');
   const fileInput = document.getElementById('fileInput');
-  const csvPasteInput = document.getElementById('csvPasteInput');
-  const parsePasteBtn = document.getElementById('parsePasteBtn');
   const uploadStatus = document.getElementById('uploadStatus');
+  const toastBanner = document.getElementById('toastBanner');
 
   const savedRosterList = document.getElementById('savedRosterList');
   const gistIdInput = document.getElementById('gistIdInput');
@@ -615,28 +614,46 @@
   }
 
   // --- Upload & File Handling ---
+  let toastTimer = null;
+
+  function showToast(msg, type = 'success') {
+    if (!toastBanner) return;
+    toastBanner.textContent = msg;
+    toastBanner.className = `toast-banner is-${type}`;
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toastBanner.classList.add('hidden');
+    }, 4000);
+  }
+
   function showUploadStatus(msg, isError = false) {
     uploadStatus.textContent = msg;
     uploadStatus.className = `upload-status ${isError ? 'error' : 'success'}`;
   }
 
-  function handleParsedRoster(roster) {
+  async function handleParsedRoster(roster) {
     upsertRoster(roster);
     const [y, m] = roster.startISO.split('-').map(Number);
     viewYear = y;
     viewMonth = m;
     selectedISO = roster.startISO;
     renderAll();
+
+    closeModal(uploadModal);
     const cfg = loadGistConfig();
     if (cfg.token) {
-      showUploadStatus(
-        `Đã lưu lịch "${roster.dateRangeText}" (${roster.staff.length} nhân viên). Đang tự động đồng bộ lên Gist...`
-      );
-      autoSyncPush();
+      showToast(`✓ Đã đọc lịch "${roster.dateRangeText}" (${roster.staff.length} NV). Đang đồng bộ Gist...`, 'success');
+      const ok = await pushToGist(true);
+      if (ok) {
+        showToast(`✓ Đã lưu & đồng bộ lịch "${roster.dateRangeText}" lên Gist!`, 'success');
+      } else {
+        showToast(`Đã lưu lịch trên máy, nhưng chưa đồng bộ được lên Gist.`, 'error');
+      }
     } else {
-      showUploadStatus(
-        `Đã lưu lịch "${roster.dateRangeText}" (${roster.staff.length} nhân viên, ${roster.dates.length} ngày).`
-      );
+      if (cfg.gistId) {
+        setSyncBadge('⚠️ Chưa đồng bộ', 'error');
+      }
+      showToast(`✓ Đã nạp lịch "${roster.dateRangeText}" (${roster.staff.length} nhân viên).`, 'success');
     }
   }
 
@@ -763,6 +780,56 @@
     gistStatus.className = `upload-status ${isError ? 'error' : 'success'}`;
   }
 
+  function getStoreSignature(rosters) {
+    try {
+      return JSON.stringify(
+        (rosters || []).map((r) => ({
+          id: r.id,
+          uploadedAt: r.uploadedAt || '',
+          staffCount: (r.staff || []).length,
+          datesCount: (r.dates || []).length
+        }))
+      );
+    } catch {
+      return '';
+    }
+  }
+
+  async function verifySyncWithGist(silent = true) {
+    const cfg = loadGistConfig();
+    if (!cfg.gistId) {
+      setSyncBadge('');
+      return;
+    }
+    try {
+      setSyncBadge('☁️ Đang kiểm tra...', 'syncing');
+      const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(cfg.gistId)}`, {
+        headers: { Accept: 'application/vnd.github+json' },
+        cache: 'no-store'
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const fileObj = (data.files && (data.files[GIST_FILENAME] || Object.values(data.files)[0])) || null;
+      if (!fileObj || !fileObj.content) throw new Error('Gist trống');
+      const remote = JSON.parse(fileObj.content);
+      const remoteSig = getStoreSignature(remote.rosters);
+      const localSig = getStoreSignature(store.rosters);
+
+      if (remoteSig === localSig) {
+        saveGistConfig({ ...cfg, lastSyncedSig: localSig });
+        setSyncBadge('☁️ Đã đồng bộ', 'ok');
+        if (!silent) showToast('✓ Dữ liệu trên máy khớp 100% với Gist!', 'success');
+      } else {
+        setSyncBadge('⚠️ Chưa đồng bộ', 'error');
+        if (!silent) showToast('Dữ liệu trên máy khác với Gist. Đang đồng bộ lại...', 'error');
+      }
+      lastPullAt = Date.now();
+    } catch {
+      setSyncBadge('⚠️ Chưa đồng bộ', 'error');
+      if (!silent) showToast('Không kiểm tra được kết nối tới Gist.', 'error');
+    }
+  }
+
   async function pullFromGist(gistId, silent = false) {
     const cfg = loadGistConfig();
     const id = (gistId || cfg.gistId || '').trim();
@@ -789,9 +856,11 @@
       }
       store.rosters = imported.rosters.slice().sort((a, b) => a.startISO.localeCompare(b.startISO));
       saveStore();
+      const syncedSig = getStoreSignature(store.rosters);
       saveGistConfig({
         gistId: id,
-        token: gistTokenInput && gistTokenInput.value.trim() ? gistTokenInput.value.trim() : cfg.token
+        token: gistTokenInput && gistTokenInput.value.trim() ? gistTokenInput.value.trim() : cfg.token,
+        lastSyncedSig: syncedSig
       });
       lastPullAt = Date.now();
       renderSavedRosterList();
@@ -807,7 +876,7 @@
       if (!silent) showGistStatus(`Đã tải ${imported.rosters.length} kỳ lịch từ Gist!`);
       return true;
     } catch (err) {
-      setSyncBadge('⚠️ Lỗi đồng bộ', 'error');
+      setSyncBadge('⚠️ Chưa đồng bộ', 'error');
       if (!silent) showGistStatus(`Lỗi tải Gist: ${err.message}`, true);
       return false;
     }
@@ -818,6 +887,7 @@
     const id = (gistIdInput && gistIdInput.value.trim()) || cfg.gistId || '';
     const token = (gistTokenInput && gistTokenInput.value.trim()) || cfg.token || '';
     if (!token) {
+      if (id) setSyncBadge('⚠️ Chưa đồng bộ', 'error');
       if (!silent) showGistStatus('Cần nhập GitHub Token (quyền gist) để đẩy dữ liệu lên.', true);
       return false;
     }
@@ -854,13 +924,31 @@
       }
       const data = await res.json();
       if (gistIdInput) gistIdInput.value = data.id;
-      saveGistConfig({ gistId: data.id, token });
+
+      // Xác minh lại nội dung đã lưu trên Gist khớp với dữ liệu máy
+      const remoteFile = data.files && data.files[GIST_FILENAME];
+      let verified = false;
+      const localSig = getStoreSignature(store.rosters);
+      if (remoteFile && remoteFile.content) {
+        try {
+          const parsedRemote = JSON.parse(remoteFile.content);
+          verified = getStoreSignature(parsedRemote.rosters) === localSig;
+        } catch {
+          verified = false;
+        }
+      }
+      saveGistConfig({ gistId: data.id, token, lastSyncedSig: verified ? localSig : '' });
       lastPullAt = Date.now();
-      setSyncBadge('☁️ Đã đồng bộ', 'ok');
-      if (!silent) showGistStatus(`Đã đồng bộ lên Gist thành công! Gist ID: ${data.id}`);
-      return true;
+      if (verified) {
+        setSyncBadge('☁️ Đã đồng bộ', 'ok');
+        if (!silent) showGistStatus(`Đã đồng bộ & xác minh trên Gist thành công! Gist ID: ${data.id}`);
+      } else {
+        setSyncBadge('⚠️ Chưa đồng bộ', 'error');
+        if (!silent) showGistStatus('Đã gửi lên Gist nhưng xác minh chưa khớp.', true);
+      }
+      return verified;
     } catch (err) {
-      setSyncBadge('⚠️ Lỗi đồng bộ', 'error');
+      setSyncBadge('⚠️ Chưa đồng bộ', 'error');
       if (!silent) showGistStatus(`Lỗi đẩy Gist: ${err.message}`, true);
       return false;
     }
@@ -1026,21 +1114,13 @@
     }
   });
 
-  parsePasteBtn.addEventListener('click', () => {
-    const text = csvPasteInput.value.trim();
-    if (!text) {
-      showUploadStatus('Vui lòng dán nội dung CSV trước khi phân tích.', true);
-      return;
-    }
-    try {
-      const rows = parseCSV(text);
-      const roster = parseRosterRows(rows, 'Dán trực tiếp');
-      handleParsedRoster(roster);
-      csvPasteInput.value = '';
-    } catch (err) {
-      showUploadStatus(`Lỗi phân tích CSV: ${err.message}`, true);
-    }
-  });
+  if (syncBadge) {
+    syncBadge.style.cursor = 'pointer';
+    syncBadge.title = 'Bấm để kiểm tra lại đồng bộ với Gist';
+    syncBadge.addEventListener('click', () => {
+      verifySyncWithGist(false);
+    });
+  }
 
   exportJsonBtn.addEventListener('click', () => {
     const blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });

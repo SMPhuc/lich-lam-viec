@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#2563eb" />
   <title>Lịch Làm Việc — Lý Ngọc Thông</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="styles.css?v=13" />
+  <link rel="stylesheet" href="styles.css?v=14" />
   <script src="vendor/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -139,9 +139,11 @@
     </main>
 
     <footer class="app-footer">
-      <span id="appVersionLabel">Phiên bản v13 • 15/12/2026</span>
+      <span id="appVersionLabel">Phiên bản v14 • 15/12/2026</span>
     </footer>
   </div>
+
+  <div id="toastBanner" class="toast-banner hidden" role="status" aria-live="polite"></div>
 
   <button id="backToCalBtn" class="floating-back-btn" type="button" aria-label="Quay về lịch">▲ Về lịch</button>
 
@@ -156,24 +158,12 @@
       <div class="modal-body">
         <div id="dropZone" class="drop-zone">
           <div class="drop-icon">📄</div>
-          <p class="drop-title">Kéo thả file <strong>.CSV</strong> hoặc <strong>.XLSX / .XLS</strong> vào đây</p>
-          <p class="drop-sub">Theo đúng mẫu DOE ROSTER (lưu tự động trên trình duyệt)</p>
+          <p class="drop-title">Kéo thả file Excel <strong>.XLSX / .XLS</strong> vào đây</p>
+          <p class="drop-sub">Theo đúng mẫu DOE ROSTER (tự lưu &amp; đồng bộ lên Gist)</p>
           <label class="btn btn-primary file-label">
-            Chọn file từ máy
-            <input type="file" id="fileInput" accept=".csv,.xlsx,.xls" hidden />
+            Chọn file Excel từ máy
+            <input type="file" id="fileInput" accept=".xlsx,.xls" hidden />
           </label>
-        </div>
-
-        <div class="divider-text"><span>hoặc dán trực tiếp nội dung CSV</span></div>
-
-        <textarea
-          id="csvPasteInput"
-          class="csv-textarea"
-          rows="5"
-          placeholder="Dán nội dung CSV từ file DOE ROSTER vào đây..."
-        ></textarea>
-        <div class="modal-inline-actions">
-          <button id="parsePasteBtn" class="btn btn-secondary">Phân tích nội dung đã dán</button>
         </div>
 
         <div id="uploadStatus" class="upload-status hidden"></div>
@@ -226,7 +216,7 @@
     </div>
   </div>
 
-  <script src="parser.js?v=13"></script>
-  <script src="app.js?v=13"></script>
+  <script src="parser.js?v=14"></script>
+  <script src="app.js?v=14"></script>
 </body>
 </html>
