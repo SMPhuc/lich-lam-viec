@@ -98,9 +98,6 @@
   const toastBanner = document.getElementById('toastBanner');
 
   const savedRosterList = document.getElementById('savedRosterList');
-  const fbPullBtn = document.getElementById('fbPullBtn');
-  const fbPushBtn = document.getElementById('fbPushBtn');
-  const fbSyncStatus = document.getElementById('fbSyncStatus');
   const exportJsonBtn = document.getElementById('exportJsonBtn');
   const importJsonInput = document.getElementById('importJsonInput');
   const clearAllBtn = document.getElementById('clearAllBtn');
@@ -1273,22 +1270,9 @@
   });
 
   manageBtn.addEventListener('click', () => {
-    if (fbSyncStatus) fbSyncStatus.classList.add('hidden');
     renderSavedRosterList();
     openModal(manageModal);
   });
-
-  if (fbPullBtn) {
-    fbPullBtn.addEventListener('click', () => {
-      pullFromFirebase(false);
-    });
-  }
-
-  if (fbPushBtn) {
-    fbPushBtn.addEventListener('click', () => {
-      pushToFirebase(false);
-    });
-  }
 
   document.querySelectorAll('[data-close]').forEach((el) => {
     el.addEventListener('click', () => {

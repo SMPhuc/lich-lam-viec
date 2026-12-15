@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#2563eb" />
   <title>Lịch Làm Việc — Lý Ngọc Thông</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="styles.css?v=20" />
+  <link rel="stylesheet" href="styles.css?v=21" />
   <script src="vendor/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -142,7 +142,7 @@
     </main>
 
     <footer class="app-footer">
-      <span id="appVersionLabel">Phiên bản v20 • 15/12/2026</span>
+      <span id="appVersionLabel">Phiên bản v21 • 15/12/2026</span>
     </footer>
   </div>
 
@@ -192,14 +192,9 @@
         <!-- Firebase Realtime Sync -->
         <div class="gist-sync-box">
           <h3>☁️ Đồng bộ tự động qua Firebase</h3>
-          <p class="manage-hint">
-            Mọi thiết bị (Phúc &amp; Thông) đều tự động đồng bộ theo thời gian thực khi mở trang, không cần nhập Token hay Gist ID.
+          <p class="manage-hint" style="margin-bottom: 0;">
+            Mọi thiết bị (Phúc &amp; Thông) đều tự động đồng bộ theo thời gian thực khi mở trang, up lịch hoặc đổi ca.
           </p>
-          <div class="modal-inline-actions">
-            <button id="fbPullBtn" class="btn btn-secondary" type="button">⬇ Tải từ Firebase</button>
-            <button id="fbPushBtn" class="btn btn-primary" type="button">⬆ Đẩy lên Firebase</button>
-          </div>
-          <div id="fbSyncStatus" class="upload-status hidden"></div>
         </div>
 
         <div class="backup-actions">
@@ -216,7 +211,7 @@
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script src="parser.js?v=20"></script>
-  <script src="app.js?v=20"></script>
+  <script src="parser.js?v=21"></script>
+  <script src="app.js?v=21"></script>
 </body>
 </html>
