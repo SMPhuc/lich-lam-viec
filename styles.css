@@ -686,6 +686,11 @@ body {
   gap: 8px;
 }
 
+.shift-edit-full {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
 .shift-edit-actions {
   grid-column: 1 / -1;
   display: flex;

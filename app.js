@@ -539,18 +539,18 @@
     if (isWeekend) {
       if (wifeKind === 'off' || !focusEntry.shift) {
         statusClass += ' is-free';
-        html = `<div class="meetup-title">🤝 Giờ gặp nhau</div>
-          <div class="meetup-detail"><strong>Cả ngày (06h–23h)</strong> — Cuối tuần bạn nghỉ và vợ cũng nghỉ!</div>`;
+        html = `<div class="meetup-title">💑 Giờ gặp nhau (Phúc &amp; Thông)</div>
+          <div class="meetup-detail"><strong>Cả ngày (06h–23h)</strong> — Cuối tuần Phúc nghỉ và Thông cũng nghỉ!</div>`;
       } else if (meetNormal.length > 0) {
         statusClass += ' is-free';
         const txt = meetNormal.map(([s, e]) => formatHourRange(s, e)).join(', ');
-        html = `<div class="meetup-title">🤝 Giờ gặp nhau</div>
+        html = `<div class="meetup-title">💑 Giờ gặp nhau (Phúc &amp; Thông)</div>
           <div class="meetup-detail">Gặp được lúc: <strong>${txt}</strong></div>
-          <div class="meetup-note">Cuối tuần bạn rảnh cả ngày, tránh giờ vợ làm (${formatShiftRange(focusEntry.shift)}).</div>`;
+          <div class="meetup-note">Cuối tuần Phúc rảnh cả ngày, tránh giờ Thông làm (${formatShiftRange(focusEntry.shift)}).</div>`;
       } else {
         statusClass += ' is-none';
-        html = `<div class="meetup-title">🤝 Giờ gặp nhau</div>
-          <div class="meetup-detail">Khó gặp trong ngày do lịch vợ bận kín khung sinh hoạt.</div>`;
+        html = `<div class="meetup-title">💑 Giờ gặp nhau (Phúc &amp; Thông)</div>
+          <div class="meetup-detail">Khó gặp trong ngày do lịch Thông bận kín khung sinh hoạt.</div>`;
       }
     } else if (isBadmintonDay) {
       const husbandAfterBadminton = [[6, 8], [20, 23]];
@@ -560,35 +560,35 @@
 
       if (meetNormal.length === 0) {
         statusClass += ' is-none';
-        html = `<div class="meetup-title">🤝 Giờ gặp nhau</div>
-          <div class="meetup-detail">Không trùng giờ rảnh buổi tối (vợ làm ${formatShiftRange(focusEntry.shift)}, bạn làm 08h–17h).</div>`;
+        html = `<div class="meetup-title">💑 Giờ gặp nhau (Phúc &amp; Thông)</div>
+          <div class="meetup-detail">Không trùng giờ rảnh buổi tối (Thông làm ${formatShiftRange(focusEntry.shift)}, Phúc làm 08h–17h).</div>`;
       } else {
         if (eveningBadminton.length > 0) statusClass += ' is-free';
         const morningTxt = meetNormal.filter(([, e]) => e <= 8).map(([s, e]) => formatHourRange(s, e));
         const parts = [];
         if (morningTxt.length) parts.push(`Sáng: <strong>${morningTxt.join(', ')}</strong>`);
         if (eveningBadminton.length > 0) {
-          parts.push(`Tối (nếu đánh cầu về 19h–20h): <strong>từ ${eveningBadminton[0][0] === 20 ? '19h/20h' : eveningBadminton[0][0] + 'h'}–${eveningBadminton[0][1]}h</strong>`);
+          parts.push(`Tối (nếu Phúc đánh cầu về 19h–20h): <strong>từ ${eveningBadminton[0][0] === 20 ? '19h/20h' : eveningBadminton[0][0] + 'h'}–${eveningBadminton[0][1]}h</strong>`);
         } else if (eveningNormal.length > 0) {
-          parts.push(`Tối (chỉ gặp được nếu nghỉ đánh cầu): <strong>${eveningNormal.map(([s, e]) => formatHourRange(s, e)).join(', ')}</strong>`);
+          parts.push(`Tối (chỉ gặp được nếu Phúc nghỉ đánh cầu): <strong>${eveningNormal.map(([s, e]) => formatHourRange(s, e)).join(', ')}</strong>`);
         }
-        html = `<div class="meetup-title">🤝 Giờ gặp nhau (${dow === 1 ? 'Thứ 2' : 'Thứ 4'})</div>
+        html = `<div class="meetup-title">💑 Giờ gặp nhau (${dow === 1 ? 'Thứ 2' : 'Thứ 4'} • Phúc &amp; Thông)</div>
           <div class="meetup-detail">${parts.join(' • ')}</div>
-          <div class="meetup-note">Bạn làm 08h–17h, T2/T4 có thể đánh cầu đến 19h–20h.</div>`;
+          <div class="meetup-note">Phúc làm 08h–17h, T2/T4 có thể đánh cầu đến 19h–20h.</div>`;
       }
     } else {
       // T3, T5, T6
       if (meetNormal.length === 0) {
         statusClass += ' is-none';
-        html = `<div class="meetup-title">🤝 Giờ gặp nhau</div>
-          <div class="meetup-detail">Khó gặp trong ngày (bạn làm 08h–17h, vợ làm ${formatShiftRange(focusEntry.shift)}).</div>`;
+        html = `<div class="meetup-title">💑 Giờ gặp nhau (Phúc &amp; Thông)</div>
+          <div class="meetup-detail">Khó gặp trong ngày (Phúc làm 08h–17h, Thông làm ${formatShiftRange(focusEntry.shift)}).</div>`;
       } else {
         const hasEvening = meetNormal.some(([s]) => s >= 17);
         if (hasEvening) statusClass += ' is-free';
         const txt = meetNormal.map(([s, e]) => formatHourRange(s, e)).join(', ');
-        html = `<div class="meetup-title">🤝 Giờ gặp nhau</div>
+        html = `<div class="meetup-title">💑 Giờ gặp nhau (Phúc &amp; Thông)</div>
           <div class="meetup-detail">Gặp được lúc: <strong>${txt}</strong></div>
-          <div class="meetup-note">Lịch bạn làm 08h–17h.</div>`;
+          <div class="meetup-note">Lịch Phúc làm 08h–17h.</div>`;
       }
     }
 
@@ -596,7 +596,7 @@
     meetupBox.innerHTML = html;
   }
 
-  async function updateFocusShiftForDay(iso, newShift, newRole) {
+  async function updateFocusShiftForDay(iso, newShift, newRole, swapNormName = '') {
     let targetRoster = null;
     const sorted = [...store.rosters].sort((a, b) => (a.uploadedAt || '').localeCompare(b.uploadedAt || ''));
     for (const r of sorted) {
@@ -609,14 +609,33 @@
     const person = targetRoster.staff.find((p) => isFocusPerson(p));
     if (!person) return;
 
+    const prevFocus = person.schedule[iso] ? { ...person.schedule[iso] } : { shift: 'NT', role: '' };
+    const cleanShift = newShift.trim();
+    const cleanRole = classifyShift(cleanShift) === 'off' ? '' : newRole.trim().toUpperCase();
+
+    let swappedWithName = '';
+    if (swapNormName) {
+      const colleague = targetRoster.staff.find((p) => p.normName === swapNormName);
+      if (colleague) {
+        colleague.schedule[iso] = {
+          shift: prevFocus.shift || 'NT',
+          role: prevFocus.role || ''
+        };
+        swappedWithName = colleague.name;
+      }
+    }
+
     person.schedule[iso] = {
-      shift: newShift.trim(),
-      role: classifyShift(newShift) === 'off' ? '' : newRole.trim().toUpperCase()
+      shift: cleanShift,
+      role: cleanRole
     };
     targetRoster.uploadedAt = new Date().toISOString();
     saveStore();
     renderAll();
-    showToast(`✓ Đã đổi ca ngày ${formatDateVN(iso)} thành ${formatShiftRange(newShift)}!`, 'success');
+    const msg = swappedWithName
+      ? `✓ Đã đổi ca ngày ${formatDateVN(iso)} với ${swappedWithName} (${formatShiftRange(cleanShift)})!`
+      : `✓ Đã đổi ca ngày ${formatDateVN(iso)} thành ${formatShiftRange(cleanShift)}!`;
+    showToast(msg, 'success');
     autoSyncPush();
   }
 
@@ -641,6 +660,11 @@
     if (focusEntry) {
       const kind = classifyShift(focusEntry.shift);
       const shiftDisplay = formatShiftRange(focusEntry.shift);
+      const swappable = dayData.entries
+        .filter((e) => !isFocusPerson(e))
+        .slice()
+        .sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+
       focusDayCard.innerHTML = `
         <div class="focus-card-top">
           <div>
@@ -654,6 +678,17 @@
           </div>
         </div>
         <div id="shiftEditForm" class="shift-edit-form hidden">
+          <select id="swapColleagueSelect" class="role-select shift-edit-full" title="Chọn người đổi ca cùng">
+            <option value="">— Tự chỉnh ca (không hoán đổi người) —</option>
+            ${swappable
+              .map(
+                (c) =>
+                  `<option value="${escapeHtml(c.normName)}">${escapeHtml(c.name)} — ${escapeHtml(
+                    formatShiftRange(c.shift)
+                  )}${c.role ? ' (' + escapeHtml(c.role) + ')' : ''}</option>`
+              )
+              .join('')}
+          </select>
           <select id="editShiftSelect" class="role-select">
             <option value="NT">Nghỉ (NT)</option>
             ${Object.keys(SHIFT_WINDOWS)
@@ -671,12 +706,22 @@
 
       const editBtn = document.getElementById('editFocusShiftBtn');
       const editForm = document.getElementById('shiftEditForm');
+      const swapSelect = document.getElementById('swapColleagueSelect');
       const editShiftSelect = document.getElementById('editShiftSelect');
       const editRoleInput = document.getElementById('editRoleInput');
       const cancelBtn = document.getElementById('cancelShiftEditBtn');
       const saveBtn = document.getElementById('saveShiftEditBtn');
 
+      swapSelect.addEventListener('change', () => {
+        const chosen = swappable.find((c) => c.normName === swapSelect.value);
+        if (chosen) {
+          editShiftSelect.value = chosen.shift || 'NT';
+          editRoleInput.value = chosen.role || '';
+        }
+      });
+
       editBtn.addEventListener('click', () => {
+        swapSelect.value = '';
         editShiftSelect.value = focusEntry.shift || 'NT';
         editRoleInput.value = focusEntry.role || '';
         editForm.classList.toggle('hidden');
@@ -685,7 +730,7 @@
         editForm.classList.add('hidden');
       });
       saveBtn.addEventListener('click', () => {
-        updateFocusShiftForDay(iso, editShiftSelect.value, editRoleInput.value);
+        updateFocusShiftForDay(iso, editShiftSelect.value, editRoleInput.value, swapSelect.value);
       });
     } else {
       focusDayCard.innerHTML = '<div class="empty-hint">Không tìm thấy nhân viên trọng tâm trong kỳ lịch này.</div>';
