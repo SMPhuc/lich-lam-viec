@@ -1,10 +1,10 @@
-const CACHE_NAME = 'doe-roster-v19';
+const CACHE_NAME = 'doe-roster-v20';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=19',
-  './parser.js?v=19',
-  './app.js?v=19',
+  './styles.css?v=20',
+  './parser.js?v=20',
+  './app.js?v=20',
   './vendor/xlsx.full.min.js',
   './manifest.json'
 ];
@@ -26,7 +26,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
-  if (url.hostname === 'api.github.com') return;
+  if (url.hostname === 'api.github.com' || url.hostname.includes('googleapis.com')) return;
 
   // Network-first để luôn nhận bản mới đồng bộ giữa HTML/JS/CSS; mất mạng mới dùng cache
   event.respondWith(

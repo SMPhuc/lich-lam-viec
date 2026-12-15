@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#2563eb" />
   <title>Lịch Làm Việc — Lý Ngọc Thông</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="styles.css?v=19" />
+  <link rel="stylesheet" href="styles.css?v=20" />
   <script src="vendor/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -142,7 +142,7 @@
     </main>
 
     <footer class="app-footer">
-      <span id="appVersionLabel">Phiên bản v19 • 15/12/2026</span>
+      <span id="appVersionLabel">Phiên bản v20 • 15/12/2026</span>
     </footer>
   </div>
 
@@ -159,10 +159,10 @@
         <button class="icon-btn" data-close="uploadModal" aria-label="Đóng">✕</button>
       </div>
       <div class="modal-body">
-        <div id="dropZone" class="drop-zone">
+        <div class="drop-zone" id="dropZone">
           <div class="drop-icon">📄</div>
           <p class="drop-title">Kéo thả file Excel <strong>.XLSX / .XLS</strong> vào đây</p>
-          <p class="drop-sub">Theo đúng mẫu DOE ROSTER (tự lưu &amp; đồng bộ lên Gist)</p>
+          <p class="drop-sub">Theo đúng mẫu DOE ROSTER (tự lưu &amp; đồng bộ lên Firebase)</p>
           <label class="btn btn-primary file-label">
             Chọn file Excel từ máy
             <input type="file" id="fileInput" accept=".xlsx,.xls" hidden />
@@ -189,22 +189,17 @@
 
         <div id="savedRosterList" class="saved-roster-list"></div>
 
-        <!-- GitHub Gist Sync -->
+        <!-- Firebase Realtime Sync -->
         <div class="gist-sync-box">
-          <h3>☁️ Đồng bộ online qua GitHub Gist</h3>
+          <h3>☁️ Đồng bộ tự động qua Firebase</h3>
           <p class="manage-hint">
-            Gist ID đã được gắn cố định để mọi thiết bị mở web là xem được ngay. Chỉ cần nhập <strong>GitHub Token (quyền gist)</strong> ở máy dùng để up/đổi ca.
+            Mọi thiết bị (Phúc &amp; Thông) đều tự động đồng bộ theo thời gian thực khi mở trang, không cần nhập Token hay Gist ID.
           </p>
-          <div class="gist-fields">
-            <input type="text" id="gistIdInput" class="search-input gist-id-locked" value="ed175349f7264c842df13115cbf9aab2" readonly aria-label="Gist ID cố định" />
-            <input type="password" id="gistTokenInput" class="search-input" placeholder="GitHub Token (ghp_... — lưu riêng trên máy này)" />
-          </div>
           <div class="modal-inline-actions">
-            <button id="gistPullBtn" class="btn btn-secondary" type="button">⬇ Tải từ Gist</button>
-            <button id="gistPushBtn" class="btn btn-primary" type="button">⬆ Đẩy lên Gist</button>
-            <button id="gistShareBtn" class="btn btn-ghost" type="button">🔗 Copy link mở trên ĐT</button>
+            <button id="fbPullBtn" class="btn btn-secondary" type="button">⬇ Tải từ Firebase</button>
+            <button id="fbPushBtn" class="btn btn-primary" type="button">⬆ Đẩy lên Firebase</button>
           </div>
-          <div id="gistStatus" class="upload-status hidden"></div>
+          <div id="fbSyncStatus" class="upload-status hidden"></div>
         </div>
 
         <div class="backup-actions">
@@ -219,7 +214,9 @@
     </div>
   </div>
 
-  <script src="parser.js?v=19"></script>
-  <script src="app.js?v=19"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="parser.js?v=20"></script>
+  <script src="app.js?v=20"></script>
 </body>
 </html>

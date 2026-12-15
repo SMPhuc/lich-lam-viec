@@ -2,10 +2,31 @@
   'use strict';
 
   const STORAGE_KEY = 'doe_roster_store_v1';
-  const GIST_CFG_KEY = 'doe_roster_gist_cfg_v1';
-  const FIXED_GIST_ID = 'ed175349f7264c842df13115cbf9aab2';
-  const GIST_FILENAME = 'doe-rosters-backup.json';
   const DEFAULT_FOCUS_NORM = 'ly ngoc thong';
+  const FIREBASE_COLLECTION = 'doe_roster';
+  const FIREBASE_DOC_ID = 'main';
+
+  const firebaseConfig = {
+    apiKey: 'AIzaSyDjAQ05KtZlKs8yIbGa-VBHa6V5jOuAN_A',
+    authDomain: 'checkbills-smphuc.firebaseapp.com',
+    projectId: 'checkbills-smphuc',
+    storageBucket: 'checkbills-smphuc.firebasestorage.app',
+    messagingSenderId: '532002943598',
+    appId: '1:532002943598:web:9806e7024804c766ebec7f',
+    measurementId: 'G-G1NX5HZNQT'
+  };
+
+  let firestoreDocRef = null;
+  try {
+    if (window.firebase && typeof window.firebase.initializeApp === 'function') {
+      if (!window.firebase.apps.length) {
+        window.firebase.initializeApp(firebaseConfig);
+      }
+      firestoreDocRef = window.firebase.firestore().collection(FIREBASE_COLLECTION).doc(FIREBASE_DOC_ID);
+    }
+  } catch (err) {
+    console.error('Lỗi khởi tạo Firebase:', err);
+  }
 
   const {
     SHIFT_WINDOWS,
@@ -77,12 +98,9 @@
   const toastBanner = document.getElementById('toastBanner');
 
   const savedRosterList = document.getElementById('savedRosterList');
-  const gistIdInput = document.getElementById('gistIdInput');
-  const gistTokenInput = document.getElementById('gistTokenInput');
-  const gistPullBtn = document.getElementById('gistPullBtn');
-  const gistPushBtn = document.getElementById('gistPushBtn');
-  const gistShareBtn = document.getElementById('gistShareBtn');
-  const gistStatus = document.getElementById('gistStatus');
+  const fbPullBtn = document.getElementById('fbPullBtn');
+  const fbPushBtn = document.getElementById('fbPushBtn');
+  const fbSyncStatus = document.getElementById('fbSyncStatus');
   const exportJsonBtn = document.getElementById('exportJsonBtn');
   const importJsonInput = document.getElementById('importJsonInput');
   const clearAllBtn = document.getElementById('clearAllBtn');
@@ -898,20 +916,12 @@
     renderAll();
 
     closeModal(uploadModal);
-    const cfg = loadGistConfig();
-    if (cfg.token) {
-      showToast(`✓ Đã đọc lịch "${roster.dateRangeText}" (${roster.staff.length} NV). Đang đồng bộ Gist...`, 'success');
-      const ok = await pushToGist(true);
-      if (ok) {
-        showToast(`✓ Đã lưu & đồng bộ lịch "${roster.dateRangeText}" lên Gist!`, 'success');
-      } else {
-        showToast(`Đã lưu lịch trên máy, nhưng chưa đồng bộ được lên Gist.`, 'error');
-      }
+    showToast(`✓ Đã đọc lịch "${roster.dateRangeText}" (${roster.staff.length} NV). Đang đồng bộ Firebase...`, 'success');
+    const ok = await pushToFirebase(true);
+    if (ok) {
+      showToast(`✓ Đã lưu & đồng bộ lịch "${roster.dateRangeText}" lên Firebase!`, 'success');
     } else {
-      if (cfg.gistId) {
-        setSyncBadge('⚠️ Chưa đồng bộ', 'error');
-      }
-      showToast(`✓ Đã nạp lịch "${roster.dateRangeText}" (${roster.staff.length} nhân viên).`, 'success');
+      showToast(`Đã lưu lịch trên máy, nhưng chưa đồng bộ được lên Firebase.`, 'error');
     }
   }
 
@@ -1001,37 +1011,8 @@
     }
   }
 
-  // --- GitHub Gist Sync ---
-  function loadGistConfig() {
-    try {
-      const raw = localStorage.getItem(GIST_CFG_KEY);
-      const parsed = raw ? JSON.parse(raw) : {};
-      return {
-        gistId: FIXED_GIST_ID,
-        token: parsed.token || '',
-        lastSyncedSig: parsed.lastSyncedSig || ''
-      };
-    } catch {
-      return { gistId: FIXED_GIST_ID, token: '', lastSyncedSig: '' };
-    }
-  }
-
-  function saveGistConfig(cfg) {
-    try {
-      localStorage.setItem(
-        GIST_CFG_KEY,
-        JSON.stringify({
-          gistId: FIXED_GIST_ID,
-          token: cfg.token || '',
-          lastSyncedSig: cfg.lastSyncedSig || ''
-        })
-      );
-    } catch (err) {
-      console.error('Lỗi lưu cấu hình Gist:', err);
-    }
-  }
-
-  let lastPullAt = 0;
+  // --- Firebase Realtime Sync ---
+  let isPushingFirebase = false;
 
   function setSyncBadge(text, state = 'ok') {
     if (!syncBadge) return;
@@ -1044,10 +1025,10 @@
     syncBadge.className = `sync-badge${state === 'syncing' ? ' is-syncing' : state === 'error' ? ' is-error' : ''}`;
   }
 
-  function showGistStatus(msg, isError = false) {
-    if (!gistStatus) return;
-    gistStatus.textContent = msg;
-    gistStatus.className = `upload-status ${isError ? 'error' : 'success'}`;
+  function showFbStatus(msg, isError = false) {
+    if (!fbSyncStatus) return;
+    fbSyncStatus.textContent = msg;
+    fbSyncStatus.className = `upload-status ${isError ? 'error' : 'success'}`;
   }
 
   function getStoreSignature(rosters) {
@@ -1069,170 +1050,142 @@
     }
   }
 
-  async function verifySyncWithGist(silent = true) {
-    const cfg = loadGistConfig();
-    if (!cfg.gistId) {
-      setSyncBadge('');
-      return;
+  function applyRemoteRosters(remoteRosters) {
+    store.rosters = (remoteRosters || []).slice().sort((a, b) => a.startISO.localeCompare(b.startISO));
+    saveStore();
+    renderSavedRosterList();
+    if (store.rosters.length > 0 && !selectedISO) {
+      const latest = store.rosters[store.rosters.length - 1];
+      const [y, m] = latest.startISO.split('-').map(Number);
+      viewYear = y;
+      viewMonth = m;
+      selectedISO = latest.startISO;
     }
-    try {
-      setSyncBadge('☁️ Đang kiểm tra...', 'syncing');
-      const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(cfg.gistId)}`, {
-        headers: { Accept: 'application/vnd.github+json' },
-        cache: 'no-store'
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      const fileObj = (data.files && (data.files[GIST_FILENAME] || Object.values(data.files)[0])) || null;
-      if (!fileObj || !fileObj.content) throw new Error('Gist trống');
-      const remote = JSON.parse(fileObj.content);
-      const remoteSig = getStoreSignature(remote.rosters);
-      const localSig = getStoreSignature(store.rosters);
-
-      if (remoteSig === localSig) {
-        saveGistConfig({ ...cfg, lastSyncedSig: localSig });
-        setSyncBadge('☁️ Đã đồng bộ', 'ok');
-        if (!silent) showToast('✓ Dữ liệu trên máy khớp 100% với Gist!', 'success');
-      } else {
-        setSyncBadge('⚠️ Chưa đồng bộ', 'error');
-        if (!silent) showToast('Dữ liệu trên máy khác với Gist. Đang đồng bộ lại...', 'error');
-      }
-      lastPullAt = Date.now();
-    } catch {
-      setSyncBadge('⚠️ Chưa đồng bộ', 'error');
-      if (!silent) showToast('Không kiểm tra được kết nối tới Gist.', 'error');
-    }
+    renderAll();
   }
 
-  async function pullFromGist(gistId, silent = false) {
-    const cfg = loadGistConfig();
-    const id = FIXED_GIST_ID;
-    if (!id) {
-      if (!silent) showGistStatus('Vui lòng nhập Gist ID để tải lịch về.', true);
+  function formatFirebaseError(err) {
+    const code = err && err.code ? String(err.code) : '';
+    if (code.includes('permission-denied')) {
+      return 'Firebase từ chối quyền ghi/đọc (hãy mở Firestore Rules cho phép read, write trên collection doe_roster).';
+    }
+    return (err && err.message) || 'Không kết nối được Firebase.';
+  }
+
+  async function pullFromFirebase(silent = false) {
+    if (!firestoreDocRef) {
+      setSyncBadge('⚠️ Chưa kết nối', 'error');
+      if (!silent) showFbStatus('SDK Firebase chưa sẵn sàng.', true);
       return false;
     }
     try {
       setSyncBadge('☁️ Đang tải...', 'syncing');
-      if (!silent) showGistStatus('Đang tải dữ liệu từ GitHub Gist...');
-      const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(id)}`, {
-        headers: { Accept: 'application/vnd.github+json' },
-        cache: 'no-store'
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status} — kiểm tra lại Gist ID.`);
-      const data = await res.json();
-      const fileObj = (data.files && (data.files[GIST_FILENAME] || Object.values(data.files)[0])) || null;
-      if (!fileObj || !fileObj.content) {
-        throw new Error('Gist không chứa dữ liệu lịch hợp lệ.');
+      if (!silent) showFbStatus('Đang tải dữ liệu từ Firebase...');
+      const snap = await firestoreDocRef.get();
+      if (!snap.exists) {
+        if (store.rosters.length > 0) {
+          await pushToFirebase(true);
+        } else {
+          setSyncBadge('☁️ Đã đồng bộ', 'ok');
+        }
+        if (!silent) showFbStatus('Firebase chưa có dữ liệu lịch.');
+        return true;
       }
-      const imported = JSON.parse(fileObj.content);
-      if (!imported || !Array.isArray(imported.rosters)) {
-        throw new Error('Dữ liệu trong Gist không đúng định dạng.');
+      const data = snap.data() || {};
+      const imported = data.rostersJson ? JSON.parse(data.rostersJson) : [];
+      if (!Array.isArray(imported)) throw new Error('Dữ liệu Firebase không hợp lệ.');
+
+      const localSig = getStoreSignature(store.rosters);
+      const remoteSig = getStoreSignature(imported);
+      if (localSig !== remoteSig) {
+        applyRemoteRosters(imported);
       }
-      store.rosters = imported.rosters.slice().sort((a, b) => a.startISO.localeCompare(b.startISO));
-      saveStore();
-      const syncedSig = getStoreSignature(store.rosters);
-      saveGistConfig({
-        gistId: id,
-        token: gistTokenInput && gistTokenInput.value.trim() ? gistTokenInput.value.trim() : cfg.token,
-        lastSyncedSig: syncedSig
-      });
-      lastPullAt = Date.now();
-      renderSavedRosterList();
-      if (store.rosters.length > 0 && !selectedISO) {
-        const latest = store.rosters[store.rosters.length - 1];
-        const [y, m] = latest.startISO.split('-').map(Number);
-        viewYear = y;
-        viewMonth = m;
-        selectedISO = latest.startISO;
-      }
-      renderAll();
       setSyncBadge('☁️ Đã đồng bộ', 'ok');
-      if (!silent) showGistStatus(`Đã tải ${imported.rosters.length} kỳ lịch từ Gist!`);
+      if (!silent) showFbStatus(`Đã tải ${imported.length} kỳ lịch từ Firebase!`);
       return true;
     } catch (err) {
       setSyncBadge('⚠️ Chưa đồng bộ', 'error');
-      if (!silent) showGistStatus(`Lỗi tải Gist: ${err.message}`, true);
+      if (!silent) showFbStatus(`Lỗi tải Firebase: ${formatFirebaseError(err)}`, true);
       return false;
     }
   }
 
-  async function pushToGist(silent = false) {
-    const cfg = loadGistConfig();
-    const id = FIXED_GIST_ID;
-    const token = (gistTokenInput && gistTokenInput.value.trim()) || cfg.token || '';
-    if (!token) {
-      if (id) setSyncBadge('⚠️ Chưa đồng bộ', 'error');
-      if (!silent) showGistStatus('Cần nhập GitHub Token (quyền gist) để đẩy dữ liệu lên.', true);
+  async function pushToFirebase(silent = false) {
+    if (!firestoreDocRef) {
+      setSyncBadge('⚠️ Chưa kết nối', 'error');
+      if (!silent) showFbStatus('SDK Firebase chưa sẵn sàng.', true);
       return false;
     }
+    isPushingFirebase = true;
     try {
       setSyncBadge('☁️ Đang đồng bộ...', 'syncing');
-      if (!silent) showGistStatus('Đang đẩy lịch lên GitHub Gist...');
-      const payload = {
-        description: 'DOE Roster Calendar Backup (Lý Ngọc Thông)',
-        public: false,
-        files: {
-          [GIST_FILENAME]: {
-            content: JSON.stringify(store, null, 2)
-          }
-        }
-      };
-
-      const url = id
-        ? `https://api.github.com/gists/${encodeURIComponent(id)}`
-        : 'https://api.github.com/gists';
-      const method = id ? 'PATCH' : 'POST';
-
-      const res = await fetch(url, {
-        method,
-        headers: {
-          Accept: 'application/vnd.github+json',
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(payload)
-      });
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.message || `HTTP ${res.status}`);
-      }
-      const data = await res.json();
-      if (gistIdInput) gistIdInput.value = data.id;
-
-      // Xác minh lại nội dung đã lưu trên Gist khớp với dữ liệu máy
-      const remoteFile = data.files && data.files[GIST_FILENAME];
-      let verified = false;
+      if (!silent) showFbStatus('Đang đẩy lịch lên Firebase...');
       const localSig = getStoreSignature(store.rosters);
-      if (remoteFile && remoteFile.content) {
-        try {
-          const parsedRemote = JSON.parse(remoteFile.content);
-          verified = getStoreSignature(parsedRemote.rosters) === localSig;
-        } catch {
-          verified = false;
-        }
-      }
-      saveGistConfig({ gistId: data.id, token, lastSyncedSig: verified ? localSig : '' });
-      lastPullAt = Date.now();
+      await firestoreDocRef.set({
+        rostersJson: JSON.stringify(store.rosters),
+        sig: localSig,
+        updatedAt: new Date().toISOString()
+      });
+
+      // Đọc lại để xác minh dữ liệu trên Firebase đã khớp
+      const verifySnap = await firestoreDocRef.get();
+      const verified = verifySnap.exists && (verifySnap.data() || {}).sig === localSig;
       if (verified) {
         setSyncBadge('☁️ Đã đồng bộ', 'ok');
-        if (!silent) showGistStatus(`Đã đồng bộ & xác minh trên Gist thành công! Gist ID: ${data.id}`);
+        if (!silent) showFbStatus(`Đã đồng bộ & xác minh trên Firebase (${store.rosters.length} kỳ lịch)!`);
       } else {
         setSyncBadge('⚠️ Chưa đồng bộ', 'error');
-        if (!silent) showGistStatus('Đã gửi lên Gist nhưng xác minh chưa khớp.', true);
+        if (!silent) showFbStatus('Đã gửi lên Firebase nhưng xác minh chưa khớp.', true);
       }
       return verified;
     } catch (err) {
       setSyncBadge('⚠️ Chưa đồng bộ', 'error');
-      if (!silent) showGistStatus(`Lỗi đẩy Gist: ${err.message}`, true);
+      if (!silent) showFbStatus(`Lỗi đẩy Firebase: ${formatFirebaseError(err)}`, true);
       return false;
+    } finally {
+      isPushingFirebase = false;
     }
   }
 
   function autoSyncPush() {
-    const cfg = loadGistConfig();
-    if (cfg.token) {
-      pushToGist(true);
-    }
+    pushToFirebase(true);
+  }
+
+  function startRealtimeSync() {
+    if (!firestoreDocRef) return;
+    setSyncBadge('☁️ Đang đồng bộ...', 'syncing');
+    firestoreDocRef.onSnapshot(
+      (snap) => {
+        if (isPushingFirebase) return;
+        if (!snap.exists) {
+          if (store.rosters.length > 0) {
+            pushToFirebase(true);
+          } else {
+            setSyncBadge('☁️ Đã đồng bộ', 'ok');
+          }
+          return;
+        }
+        try {
+          const data = snap.data() || {};
+          const imported = data.rostersJson ? JSON.parse(data.rostersJson) : [];
+          if (Array.isArray(imported)) {
+            const localSig = getStoreSignature(store.rosters);
+            const remoteSig = getStoreSignature(imported);
+            if (localSig !== remoteSig) {
+              applyRemoteRosters(imported);
+            }
+            setSyncBadge('☁️ Đã đồng bộ', 'ok');
+          }
+        } catch (err) {
+          console.error('Lỗi đọc snapshot Firebase:', err);
+          setSyncBadge('⚠️ Chưa đồng bộ', 'error');
+        }
+      },
+      (err) => {
+        console.error('Lỗi realtime Firebase:', err);
+        setSyncBadge('⚠️ Chưa đồng bộ', 'error');
+      }
+    );
   }
 
   function openModal(modal) {
@@ -1320,40 +1273,20 @@
   });
 
   manageBtn.addEventListener('click', () => {
-    const cfg = loadGistConfig();
-    if (gistIdInput) gistIdInput.value = FIXED_GIST_ID;
-    if (gistTokenInput) gistTokenInput.value = cfg.token || '';
-    if (gistStatus) gistStatus.classList.add('hidden');
+    if (fbSyncStatus) fbSyncStatus.classList.add('hidden');
     renderSavedRosterList();
     openModal(manageModal);
   });
 
-  if (gistPullBtn) {
-    gistPullBtn.addEventListener('click', () => {
-      pullFromGist(gistIdInput.value);
+  if (fbPullBtn) {
+    fbPullBtn.addEventListener('click', () => {
+      pullFromFirebase(false);
     });
   }
 
-  if (gistPushBtn) {
-    gistPushBtn.addEventListener('click', () => {
-      pushToGist();
-    });
-  }
-
-  if (gistShareBtn) {
-    gistShareBtn.addEventListener('click', async () => {
-      const id = gistIdInput.value.trim();
-      if (!id) {
-        showGistStatus('Chưa có Gist ID. Hãy bấm "Đẩy lên Gist" trước để tạo.', true);
-        return;
-      }
-      const shareUrl = `${window.location.origin}${window.location.pathname}?gist=${encodeURIComponent(id)}`;
-      try {
-        await navigator.clipboard.writeText(shareUrl);
-        showGistStatus(`Đã copy link: ${shareUrl}`);
-      } catch {
-        showGistStatus(`Link chia sẻ: ${shareUrl}`);
-      }
+  if (fbPushBtn) {
+    fbPushBtn.addEventListener('click', () => {
+      pushToFirebase(false);
     });
   }
 
@@ -1390,9 +1323,10 @@
 
   if (syncBadge) {
     syncBadge.style.cursor = 'pointer';
-    syncBadge.title = 'Bấm để kiểm tra lại đồng bộ với Gist';
-    syncBadge.addEventListener('click', () => {
-      verifySyncWithGist(false);
+    syncBadge.title = 'Bấm để đồng bộ lại với Firebase';
+    syncBadge.addEventListener('click', async () => {
+      const ok = await pullFromFirebase(true);
+      showToast(ok ? '✓ Đã đồng bộ dữ liệu mới nhất từ Firebase!' : 'Không kết nối được Firebase.', ok ? 'success' : 'error');
     });
   }
 
@@ -1443,25 +1377,8 @@
     autoSyncPush();
   });
 
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') {
-      const cfg = loadGistConfig();
-      if (cfg.gistId && Date.now() - lastPullAt > 30000) {
-        pullFromGist(cfg.gistId, true);
-      }
-    }
-  });
-
   // --- Init ---
   loadStore();
-
-  // Nếu URL có ?gist=... thì lưu Gist ID và tự tải dữ liệu mới nhất
-  const urlParams = new URLSearchParams(window.location.search);
-  const urlGistId = urlParams.get('gist');
-  if (urlGistId) {
-    const cfg = loadGistConfig();
-    saveGistConfig({ gistId: urlGistId.trim(), token: cfg.token || '' });
-  }
 
   if (store.rosters.length > 0) {
     const latest = store.rosters[store.rosters.length - 1];
@@ -1474,11 +1391,7 @@
       : latest.startISO;
   }
   renderAll();
-
-  const activeGistCfg = loadGistConfig();
-  if (activeGistCfg.gistId) {
-    pullFromGist(activeGistCfg.gistId, true);
-  }
+  startRealtimeSync();
 
   // Đăng ký Service Worker để dùng offline sau lần mở đầu tiên
   if ('serviceWorker' in navigator) {
