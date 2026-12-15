@@ -6,24 +6,27 @@
   <meta name="theme-color" content="#2563eb" />
   <title>Lịch Làm Việc — Lý Ngọc Thông</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="styles.css?v=23" />
+  <link rel="stylesheet" href="styles.css?v=24" />
   <script src="vendor/xlsx.full.min.js" defer></script>
 </head>
 <body>
   <div class="app-shell">
     <!-- Header -->
     <header class="topbar">
-      <div class="topbar-left">
-        <div class="brand-icon" aria-hidden="true">📅</div>
-        <div>
-          <h1 class="brand-title">Lịch Làm Việc Cá Nhân</h1>
-          <div class="focus-pill-row">
-            <span class="focus-label">Trọng tâm:</span>
-            <span id="focusPersonName" class="focus-name-badge">LÝ NGỌC THÔNG</span>
-            <span id="focusPhoneBadge" class="phone-chip"></span>
-            <span id="syncBadge" class="sync-badge hidden"></span>
+      <div class="topbar-head-row">
+        <div class="topbar-left">
+          <div class="brand-icon" aria-hidden="true">📅</div>
+          <div>
+            <h1 class="brand-title">Lịch Làm Việc Cá Nhân</h1>
+            <div class="focus-pill-row">
+              <span class="focus-label">Trọng tâm:</span>
+              <span id="focusPersonName" class="focus-name-badge">LÝ NGỌC THÔNG</span>
+              <span id="focusPhoneBadge" class="phone-chip"></span>
+              <span id="syncBadge" class="sync-badge hidden"></span>
+            </div>
           </div>
         </div>
+        <button id="menuToggleBtn" class="hamburger-btn" type="button" aria-label="Mở menu">☰</button>
       </div>
 
       <div class="topbar-actions">
@@ -33,11 +36,27 @@
           <button id="nextMonthBtn" class="icon-btn" title="Tháng sau" aria-label="Tháng sau">▶</button>
         </div>
         <button id="todayBtn" class="btn btn-ghost">Hôm nay</button>
-        <button id="uploadBtn" class="btn btn-primary">+ Tải lịch mới</button>
-        <button id="historyBtn" class="btn btn-secondary">🕘 Lịch sử đổi ca</button>
-        <button id="manageBtn" class="btn btn-secondary">Quản lý &amp; Lưu trữ</button>
+        <button id="uploadBtn" class="btn btn-primary desktop-action-btn">+ Tải lịch mới</button>
+        <button id="historyBtn" class="btn btn-secondary desktop-action-btn">🕘 Lịch sử đổi ca</button>
+        <button id="manageBtn" class="btn btn-secondary desktop-action-btn">Quản lý &amp; Lưu trữ</button>
       </div>
     </header>
+
+    <!-- Mobile Sidebar Drawer -->
+    <div id="mobileSidebar" class="sidebar-overlay hidden" aria-hidden="true">
+      <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+      <nav class="sidebar-drawer" aria-label="Menu chức năng">
+        <div class="sidebar-header">
+          <strong>Menu chức năng</strong>
+          <button id="sidebarCloseBtn" class="icon-btn" type="button" aria-label="Đóng menu">✕</button>
+        </div>
+        <div class="sidebar-menu">
+          <button id="sideUploadBtn" class="btn btn-primary sidebar-item" type="button">+ Tải lịch mới</button>
+          <button id="sideHistoryBtn" class="btn btn-secondary sidebar-item" type="button">🕘 Lịch sử đổi ca</button>
+          <button id="sideManageBtn" class="btn btn-secondary sidebar-item" type="button">🗂️ Quản lý &amp; Lưu trữ</button>
+        </div>
+      </nav>
+    </div>
 
     <!-- Stats Strip -->
     <section class="stats-bar" id="statsBar" aria-label="Thống kê ca làm">
@@ -143,7 +162,7 @@
     </main>
 
     <footer class="app-footer">
-      <span id="appVersionLabel">Phiên bản v23 • 15/12/2026</span>
+      <span id="appVersionLabel">Phiên bản v24 • 15/12/2026</span>
     </footer>
   </div>
 
@@ -251,7 +270,7 @@
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script src="parser.js?v=23"></script>
-  <script src="app.js?v=23"></script>
+  <script src="parser.js?v=24"></script>
+  <script src="app.js?v=24"></script>
 </body>
 </html>

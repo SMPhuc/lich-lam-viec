@@ -69,6 +69,13 @@
   const uploadBtn = document.getElementById('uploadBtn');
   const historyBtn = document.getElementById('historyBtn');
   const manageBtn = document.getElementById('manageBtn');
+  const menuToggleBtn = document.getElementById('menuToggleBtn');
+  const mobileSidebar = document.getElementById('mobileSidebar');
+  const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+  const sidebarCloseBtn = document.getElementById('sidebarCloseBtn');
+  const sideUploadBtn = document.getElementById('sideUploadBtn');
+  const sideHistoryBtn = document.getElementById('sideHistoryBtn');
+  const sideManageBtn = document.getElementById('sideManageBtn');
 
   const statWorkDays = document.getElementById('statWorkDays');
   const statOffDays = document.getElementById('statOffDays');
@@ -1369,6 +1376,35 @@
 
     window.addEventListener('scroll', toggleFloatingBackBtn, { passive: true });
     window.addEventListener('resize', toggleFloatingBackBtn, { passive: true });
+  }
+
+  // --- Sidebar Mobile ---
+  function openSidebar() {
+    if (mobileSidebar) mobileSidebar.classList.remove('hidden');
+  }
+  function closeSidebar() {
+    if (mobileSidebar) mobileSidebar.classList.add('hidden');
+  }
+  if (menuToggleBtn) menuToggleBtn.addEventListener('click', openSidebar);
+  if (sidebarBackdrop) sidebarBackdrop.addEventListener('click', closeSidebar);
+  if (sidebarCloseBtn) sidebarCloseBtn.addEventListener('click', closeSidebar);
+  if (sideUploadBtn) {
+    sideUploadBtn.addEventListener('click', () => {
+      closeSidebar();
+      uploadBtn.click();
+    });
+  }
+  if (sideHistoryBtn) {
+    sideHistoryBtn.addEventListener('click', () => {
+      closeSidebar();
+      if (historyBtn) historyBtn.click();
+    });
+  }
+  if (sideManageBtn) {
+    sideManageBtn.addEventListener('click', () => {
+      closeSidebar();
+      manageBtn.click();
+    });
   }
 
   prevMonthBtn.addEventListener('click', () => {

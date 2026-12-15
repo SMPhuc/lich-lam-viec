@@ -67,10 +67,89 @@ body {
   margin-bottom: 14px;
 }
 
+.topbar-head-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
 .topbar-left {
   display: flex;
   align-items: center;
   gap: 12px;
+}
+
+.hamburger-btn {
+  display: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+}
+
+.hamburger-btn:hover {
+  background: var(--border);
+}
+
+.sidebar-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.sidebar-overlay.hidden {
+  display: none;
+}
+
+.sidebar-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.sidebar-drawer {
+  position: relative;
+  width: min(290px, 82vw);
+  height: 100%;
+  background: var(--surface);
+  box-shadow: -8px 0 28px rgba(15, 23, 42, 0.22);
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  gap: 16px;
+}
+
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+  font-size: 16px;
+}
+
+.sidebar-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sidebar-item {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 11px 14px;
+  font-size: 14px;
 }
 
 .brand-icon {
@@ -1142,6 +1221,28 @@ body {
 
 /* Responsive */
 @media (max-width: 1024px) {
+  .topbar-head-row {
+    width: 100%;
+  }
+  .hamburger-btn {
+    display: inline-flex;
+  }
+  .desktop-action-btn {
+    display: none !important;
+  }
+  .topbar-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 8px;
+  }
+  .month-nav {
+    width: 100%;
+    justify-content: space-between;
+  }
+  #todayBtn {
+    width: 100%;
+  }
   .stats-bar {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -1202,24 +1303,14 @@ body {
   .topbar-actions {
     width: 100%;
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1.5fr 1fr;
     gap: 8px;
   }
   .month-nav {
-    grid-column: 1 / 2;
     width: 100%;
     justify-content: space-between;
   }
   #todayBtn {
-    grid-column: 2 / 3;
-    width: 100%;
-  }
-  #uploadBtn,
-  #manageBtn {
-    width: 100%;
-  }
-  #historyBtn {
-    grid-column: 1 / -1;
     width: 100%;
   }
   .month-label {
