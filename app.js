@@ -282,7 +282,7 @@
 
       if (roleEntries.length > 0 || activeShiftFilter || activeRoleFilter) {
         const roleRow = document.createElement('div');
-        roleRow.className = 'stat-row';
+        roleRow.className = 'stat-row stat-row-roles';
         for (const [role, count] of roleEntries) {
           const chip = document.createElement('button');
           chip.type = 'button';
