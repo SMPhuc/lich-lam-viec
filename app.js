@@ -105,7 +105,8 @@
   const swapCurrentInfo = document.getElementById('swapCurrentInfo');
   const swapColleagueSelect = document.getElementById('swapColleagueSelect');
   const editShiftSelect = document.getElementById('editShiftSelect');
-  const editRoleInput = document.getElementById('editRoleInput');
+  const editRoleSelect = document.getElementById('editRoleSelect');
+  const editRoleCustomInput = document.getElementById('editRoleCustomInput');
   const saveShiftEditBtn = document.getElementById('saveShiftEditBtn');
   const historyModal = document.getElementById('historyModal');
   const swapHistoryList = document.getElementById('swapHistoryList');
@@ -622,6 +623,44 @@
 
   let activeSwapContext = null;
 
+  function getAllKnownRoles(dayData) {
+    const set = new Set(['ALL', 'HT', 'HD', 'QR', 'QRF', 'MAIL,ALL', 'SQ', 'VCT', 'DGR']);
+    if (dayData && Array.isArray(dayData.entries)) {
+      dayData.entries.forEach((e) => {
+        if (e.role) set.add(e.role);
+      });
+    }
+    for (const r of store.rosters) {
+      for (const p of r.staff || []) {
+        for (const cell of Object.values(p.schedule || {})) {
+          if (cell && cell.role) set.add(cell.role);
+        }
+      }
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }
+
+  function setEditRoleValue(roleVal) {
+    const val = (roleVal || '').trim();
+    const hasOption = Array.from(editRoleSelect.options).some((o) => o.value === val);
+    if (hasOption) {
+      editRoleSelect.value = val;
+      editRoleCustomInput.value = '';
+      editRoleCustomInput.classList.add('hidden');
+    } else {
+      editRoleSelect.value = '__CUSTOM__';
+      editRoleCustomInput.value = val;
+      editRoleCustomInput.classList.remove('hidden');
+    }
+  }
+
+  function getEditRoleValue() {
+    if (editRoleSelect.value === '__CUSTOM__') {
+      return editRoleCustomInput.value.trim();
+    }
+    return editRoleSelect.value;
+  }
+
   function openShiftSwapModal(iso, dayData, focusEntry) {
     if (!shiftSwapModal || !focusEntry) return;
     const swappable = dayData.entries
@@ -651,9 +690,15 @@
         .map((k) => `<option value="${k}">Ca ${formatShiftRange(k)}</option>`)
         .join('');
 
+    const knownRoles = getAllKnownRoles(dayData);
+    editRoleSelect.innerHTML =
+      `<option value="">— Không có —</option>` +
+      knownRoles.map((r) => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join('') +
+      `<option value="__CUSTOM__">+ Khác (tự nhập)...</option>`;
+
     swapColleagueSelect.value = '';
     editShiftSelect.value = focusEntry.shift || 'NT';
-    editRoleInput.value = focusEntry.role || '';
+    setEditRoleValue(focusEntry.role || '');
     openModal(shiftSwapModal);
   }
 
@@ -1394,7 +1439,18 @@
       const chosen = activeSwapContext.swappable.find((c) => c.normName === swapColleagueSelect.value);
       if (chosen) {
         editShiftSelect.value = chosen.shift || 'NT';
-        editRoleInput.value = chosen.role || '';
+        setEditRoleValue(chosen.role || '');
+      }
+    });
+  }
+
+  if (editRoleSelect) {
+    editRoleSelect.addEventListener('change', () => {
+      if (editRoleSelect.value === '__CUSTOM__') {
+        editRoleCustomInput.classList.remove('hidden');
+        editRoleCustomInput.focus();
+      } else {
+        editRoleCustomInput.classList.add('hidden');
       }
     });
   }
@@ -1405,7 +1461,7 @@
       updateFocusShiftForDay(
         activeSwapContext.iso,
         editShiftSelect.value,
-        editRoleInput.value,
+        getEditRoleValue(),
         swapColleagueSelect.value
       );
     });

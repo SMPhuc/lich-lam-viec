@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#2563eb" />
   <title>Lịch Làm Việc — Lý Ngọc Thông</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="styles.css?v=22" />
+  <link rel="stylesheet" href="styles.css?v=23" />
   <script src="vendor/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -143,7 +143,7 @@
     </main>
 
     <footer class="app-footer">
-      <span id="appVersionLabel">Phiên bản v22 • 15/12/2026</span>
+      <span id="appVersionLabel">Phiên bản v23 • 15/12/2026</span>
     </footer>
   </div>
 
@@ -219,7 +219,8 @@
             </label>
             <label class="swap-field-label">
               <span>Vị trí mới</span>
-              <input type="text" id="editRoleInput" class="search-input" placeholder="ALL, HT..." />
+              <select id="editRoleSelect" class="role-select"></select>
+              <input type="text" id="editRoleCustomInput" class="search-input hidden" placeholder="Nhập vị trí khác..." />
             </label>
           </div>
           <div class="shift-edit-actions">
@@ -250,7 +251,7 @@
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script src="parser.js?v=22"></script>
-  <script src="app.js?v=22"></script>
+  <script src="parser.js?v=23"></script>
+  <script src="app.js?v=23"></script>
 </body>
 </html>
