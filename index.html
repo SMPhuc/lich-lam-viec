@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#2563eb" />
   <title>Lịch Làm Việc — Lý Ngọc Thông</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="styles.css?v=21" />
+  <link rel="stylesheet" href="styles.css?v=22" />
   <script src="vendor/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -34,6 +34,7 @@
         </div>
         <button id="todayBtn" class="btn btn-ghost">Hôm nay</button>
         <button id="uploadBtn" class="btn btn-primary">+ Tải lịch mới</button>
+        <button id="historyBtn" class="btn btn-secondary">🕘 Lịch sử đổi ca</button>
         <button id="manageBtn" class="btn btn-secondary">Quản lý &amp; Lưu trữ</button>
       </div>
     </header>
@@ -142,7 +143,7 @@
     </main>
 
     <footer class="app-footer">
-      <span id="appVersionLabel">Phiên bản v21 • 15/12/2026</span>
+      <span id="appVersionLabel">Phiên bản v22 • 15/12/2026</span>
     </footer>
   </div>
 
@@ -183,35 +184,73 @@
         <button class="icon-btn" data-close="manageModal" aria-label="Đóng">✕</button>
       </div>
       <div class="modal-body">
-        <p class="manage-hint">
-          Dữ liệu được lưu cục bộ trên trình duyệt (<code>localStorage</code>). Bạn có thể xuất file JSON để sao lưu hoặc chuyển sang thiết bị khác.
-        </p>
-
         <div id="savedRosterList" class="saved-roster-list"></div>
 
         <!-- Firebase Realtime Sync -->
-        <div class="gist-sync-box">
+        <div class="gist-sync-box" style="margin-bottom: 0;">
           <h3>☁️ Đồng bộ tự động qua Firebase</h3>
           <p class="manage-hint" style="margin-bottom: 0;">
             Mọi thiết bị (Phúc &amp; Thông) đều tự động đồng bộ theo thời gian thực khi mở trang, up lịch hoặc đổi ca.
           </p>
         </div>
+      </div>
+    </div>
+  </div>
 
-        <div class="backup-actions">
-          <button id="exportJsonBtn" class="btn btn-secondary">⬇ Xuất sao lưu (.json)</button>
-          <label class="btn btn-secondary file-label">
-            ⬆ Nhập sao lưu (.json)
-            <input type="file" id="importJsonInput" accept=".json" hidden />
+  <!-- Shift Swap Modal -->
+  <div id="shiftSwapModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="shiftSwapModalTitle">
+    <div class="modal-backdrop" data-close="shiftSwapModal"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="shiftSwapModalTitle">Đổi ca làm việc</h2>
+        <button class="icon-btn" data-close="shiftSwapModal" aria-label="Đóng">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="swapCurrentInfo" class="manage-hint"></p>
+        <div class="swap-modal-fields">
+          <label class="swap-field-label">
+            <span>Đổi ca với đồng nghiệp</span>
+            <select id="swapColleagueSelect" class="role-select"></select>
           </label>
-          <button id="clearAllBtn" class="btn btn-danger">Xóa toàn bộ</button>
+          <div class="swap-two-cols">
+            <label class="swap-field-label">
+              <span>Ca mới của Thông</span>
+              <select id="editShiftSelect" class="role-select"></select>
+            </label>
+            <label class="swap-field-label">
+              <span>Vị trí mới</span>
+              <input type="text" id="editRoleInput" class="search-input" placeholder="ALL, HT..." />
+            </label>
+          </div>
+          <div class="shift-edit-actions">
+            <button type="button" class="btn btn-ghost" data-close="shiftSwapModal">Hủy</button>
+            <button type="button" id="saveShiftEditBtn" class="btn btn-primary">Lưu đổi ca</button>
+          </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Swap History Modal -->
+  <div id="historyModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="historyModalTitle">
+    <div class="modal-backdrop" data-close="historyModal"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="historyModalTitle">🕘 Lịch sử đổi ca</h2>
+        <button class="icon-btn" data-close="historyModal" aria-label="Đóng">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="manage-hint">
+          Lưu lại toàn bộ các lần đổi ca và đồng bộ giữa các thiết bị. Bạn có thể bấm <strong>Hoàn tác</strong> để khôi phục lại ca trước đó.
+        </p>
+        <div id="swapHistoryList" class="saved-roster-list"></div>
       </div>
     </div>
   </div>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script src="parser.js?v=21"></script>
-  <script src="app.js?v=21"></script>
+  <script src="parser.js?v=22"></script>
+  <script src="app.js?v=22"></script>
 </body>
 </html>

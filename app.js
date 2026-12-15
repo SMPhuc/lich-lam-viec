@@ -47,6 +47,7 @@
   // State
   let store = {
     rosters: [],
+    swapHistory: [],
     focusNormName: DEFAULT_FOCUS_NORM
   };
 
@@ -66,6 +67,7 @@
   const nextMonthBtn = document.getElementById('nextMonthBtn');
   const todayBtn = document.getElementById('todayBtn');
   const uploadBtn = document.getElementById('uploadBtn');
+  const historyBtn = document.getElementById('historyBtn');
   const manageBtn = document.getElementById('manageBtn');
 
   const statWorkDays = document.getElementById('statWorkDays');
@@ -98,9 +100,15 @@
   const toastBanner = document.getElementById('toastBanner');
 
   const savedRosterList = document.getElementById('savedRosterList');
-  const exportJsonBtn = document.getElementById('exportJsonBtn');
-  const importJsonInput = document.getElementById('importJsonInput');
-  const clearAllBtn = document.getElementById('clearAllBtn');
+  const shiftSwapModal = document.getElementById('shiftSwapModal');
+  const shiftSwapModalTitle = document.getElementById('shiftSwapModalTitle');
+  const swapCurrentInfo = document.getElementById('swapCurrentInfo');
+  const swapColleagueSelect = document.getElementById('swapColleagueSelect');
+  const editShiftSelect = document.getElementById('editShiftSelect');
+  const editRoleInput = document.getElementById('editRoleInput');
+  const saveShiftEditBtn = document.getElementById('saveShiftEditBtn');
+  const historyModal = document.getElementById('historyModal');
+  const swapHistoryList = document.getElementById('swapHistoryList');
 
   // --- Persistence ---
   function saveStore() {
@@ -119,6 +127,7 @@
         if (parsed && Array.isArray(parsed.rosters)) {
           store = {
             rosters: parsed.rosters,
+            swapHistory: Array.isArray(parsed.swapHistory) ? parsed.swapHistory : [],
             focusNormName: parsed.focusNormName || DEFAULT_FOCUS_NORM
           };
           return;
@@ -127,7 +136,7 @@
     } catch (err) {
       console.error('Lỗi đọc localStorage:', err);
     }
-    store = { rosters: [], focusNormName: DEFAULT_FOCUS_NORM };
+    store = { rosters: [], swapHistory: [], focusNormName: DEFAULT_FOCUS_NORM };
   }
 
   function upsertRoster(roster) {
@@ -611,6 +620,43 @@
     meetupBox.innerHTML = html;
   }
 
+  let activeSwapContext = null;
+
+  function openShiftSwapModal(iso, dayData, focusEntry) {
+    if (!shiftSwapModal || !focusEntry) return;
+    const swappable = dayData.entries
+      .filter((e) => !isFocusPerson(e))
+      .slice()
+      .sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+
+    activeSwapContext = { iso, swappable };
+    shiftSwapModalTitle.textContent = `Đổi ca ngày ${formatDateVN(iso)} (${getWeekdayVN(iso)})`;
+    swapCurrentInfo.innerHTML = `Ca hiện tại của <strong>${escapeHtml(focusEntry.name)}</strong>: <strong>${escapeHtml(
+      formatShiftRange(focusEntry.shift)
+    )}</strong>${focusEntry.role ? ` (${escapeHtml(focusEntry.role)})` : ''}`;
+
+    swapColleagueSelect.innerHTML = `<option value="">— Tự chỉnh ca (không hoán đổi người) —</option>` +
+      swappable
+        .map(
+          (c) =>
+            `<option value="${escapeHtml(c.normName)}">${escapeHtml(c.name)} — ${escapeHtml(
+              formatShiftRange(c.shift)
+            )}${c.role ? ' (' + escapeHtml(c.role) + ')' : ''}</option>`
+        )
+        .join('');
+
+    editShiftSelect.innerHTML = `<option value="NT">Nghỉ (NT)</option>` +
+      Object.keys(SHIFT_WINDOWS)
+        .sort((a, b) => getShiftSortOrder(a) - getShiftSortOrder(b))
+        .map((k) => `<option value="${k}">Ca ${formatShiftRange(k)}</option>`)
+        .join('');
+
+    swapColleagueSelect.value = '';
+    editShiftSelect.value = focusEntry.shift || 'NT';
+    editRoleInput.value = focusEntry.role || '';
+    openModal(shiftSwapModal);
+  }
+
   async function updateFocusShiftForDay(iso, newShift, newRole, swapNormName = '') {
     let targetRoster = null;
     const sorted = [...store.rosters].sort((a, b) => (a.uploadedAt || '').localeCompare(b.uploadedAt || ''));
@@ -629,9 +675,11 @@
     const cleanRole = classifyShift(cleanShift) === 'off' ? '' : newRole.trim().toUpperCase();
 
     let swappedWithName = '';
+    let prevColleague = null;
     if (swapNormName) {
       const colleague = targetRoster.staff.find((p) => p.normName === swapNormName);
       if (colleague) {
+        prevColleague = colleague.schedule[iso] ? { ...colleague.schedule[iso] } : { shift: 'NT', role: '' };
         colleague.schedule[iso] = {
           shift: prevFocus.shift || 'NT',
           role: prevFocus.role || ''
@@ -645,13 +693,117 @@
       role: cleanRole
     };
     targetRoster.uploadedAt = new Date().toISOString();
+
+    if (!Array.isArray(store.swapHistory)) store.swapHistory = [];
+    store.swapHistory.unshift({
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      timestamp: new Date().toISOString(),
+      iso,
+      rosterId: targetRoster.id,
+      prevFocus,
+      newFocus: { shift: cleanShift, role: cleanRole },
+      colleagueNormName: swapNormName || '',
+      colleagueName: swappedWithName,
+      prevColleague,
+      undone: false
+    });
+    if (store.swapHistory.length > 100) {
+      store.swapHistory = store.swapHistory.slice(0, 100);
+    }
+
     saveStore();
+    closeModal(shiftSwapModal);
     renderAll();
     const msg = swappedWithName
       ? `✓ Đã đổi ca ngày ${formatDateVN(iso)} với ${swappedWithName} (${formatShiftRange(cleanShift)})!`
       : `✓ Đã đổi ca ngày ${formatDateVN(iso)} thành ${formatShiftRange(cleanShift)}!`;
     showToast(msg, 'success');
     autoSyncPush();
+  }
+
+  function undoSwapEntry(entryId) {
+    const entry = (store.swapHistory || []).find((h) => h.id === entryId);
+    if (!entry || entry.undone) return;
+
+    const targetRoster = store.rosters.find((r) => r.id === entry.rosterId) ||
+      store.rosters.find((r) => r.dates.some((d) => d.iso === entry.iso));
+    if (!targetRoster) {
+      showToast('Không tìm thấy kỳ lịch gốc để hoàn tác.', 'error');
+      return;
+    }
+
+    const person = targetRoster.staff.find((p) => isFocusPerson(p));
+    if (person) {
+      person.schedule[entry.iso] = {
+        shift: (entry.prevFocus && entry.prevFocus.shift) || 'NT',
+        role: (entry.prevFocus && entry.prevFocus.role) || ''
+      };
+    }
+
+    if (entry.colleagueNormName && entry.prevColleague) {
+      const colleague = targetRoster.staff.find((p) => p.normName === entry.colleagueNormName);
+      if (colleague) {
+        colleague.schedule[entry.iso] = {
+          shift: entry.prevColleague.shift || 'NT',
+          role: entry.prevColleague.role || ''
+        };
+      }
+    }
+
+    entry.undone = true;
+    entry.undoneAt = new Date().toISOString();
+    targetRoster.uploadedAt = new Date().toISOString();
+    saveStore();
+    renderSwapHistoryList();
+    renderAll();
+    showToast(`↩️ Đã hoàn tác lịch ngày ${formatDateVN(entry.iso)}!`, 'success');
+    autoSyncPush();
+  }
+
+  function renderSwapHistoryList() {
+    if (!swapHistoryList) return;
+    swapHistoryList.innerHTML = '';
+    const list = store.swapHistory || [];
+    if (list.length === 0) {
+      swapHistoryList.innerHTML = '<div class="empty-hint">Chưa có lịch sử đổi ca nào.</div>';
+      return;
+    }
+
+    for (const h of list) {
+      const item = document.createElement('div');
+      item.className = `saved-roster-item${h.undone ? ' history-undone' : ''}`;
+      const timeStr = h.timestamp ? new Date(h.timestamp).toLocaleString('vi-VN') : '';
+      const prevTxt = `${formatShiftRange(h.prevFocus && h.prevFocus.shift)}${h.prevFocus && h.prevFocus.role ? ' (' + h.prevFocus.role + ')' : ''}`;
+      const newTxt = `${formatShiftRange(h.newFocus && h.newFocus.shift)}${h.newFocus && h.newFocus.role ? ' (' + h.newFocus.role + ')' : ''}`;
+      const desc = h.colleagueName
+        ? `Đổi với <strong>${escapeHtml(h.colleagueName)}</strong>: ${escapeHtml(prevTxt)} ⇄ ${escapeHtml(newTxt)}`
+        : `Tự chỉnh: ${escapeHtml(prevTxt)} → ${escapeHtml(newTxt)}`;
+
+      item.innerHTML = `
+        <div>
+          <div class="saved-roster-title">Ngày ${escapeHtml(formatDateVN(h.iso))} (${escapeHtml(getWeekdayVN(h.iso))})</div>
+          <div class="saved-roster-meta">${desc}</div>
+          <div class="saved-roster-meta">Lúc: ${escapeHtml(timeStr)}</div>
+        </div>
+        <div class="colleague-badges">
+          ${
+            h.undone
+              ? '<span class="undone-badge">Đã hoàn tác</span>'
+              : '<button type="button" class="btn btn-secondary btn-undo">↩️ Hoàn tác</button>'
+          }
+        </div>
+      `;
+
+      const undoBtn = item.querySelector('.btn-undo');
+      if (undoBtn) {
+        undoBtn.addEventListener('click', () => {
+          if (!confirm(`Hoàn tác lần đổi ca ngày ${formatDateVN(h.iso)}?`)) return;
+          undoSwapEntry(h.id);
+        });
+      }
+
+      swapHistoryList.appendChild(item);
+    }
   }
 
   // --- Render Day Detail ---
@@ -675,10 +827,6 @@
     if (focusEntry) {
       const kind = classifyShift(focusEntry.shift);
       const shiftDisplay = formatShiftRange(focusEntry.shift);
-      const swappable = dayData.entries
-        .filter((e) => !isFocusPerson(e))
-        .slice()
-        .sort((a, b) => a.name.localeCompare(b.name, 'vi'));
 
       focusDayCard.innerHTML = `
         <div class="focus-card-top">
@@ -692,60 +840,11 @@
             <button type="button" id="editFocusShiftBtn" class="btn-edit-shift" title="Đổi ca ngày này">✏️ Đổi ca</button>
           </div>
         </div>
-        <div id="shiftEditForm" class="shift-edit-form hidden">
-          <select id="swapColleagueSelect" class="role-select shift-edit-full" title="Chọn người đổi ca cùng">
-            <option value="">— Tự chỉnh ca (không hoán đổi người) —</option>
-            ${swappable
-              .map(
-                (c) =>
-                  `<option value="${escapeHtml(c.normName)}">${escapeHtml(c.name)} — ${escapeHtml(
-                    formatShiftRange(c.shift)
-                  )}${c.role ? ' (' + escapeHtml(c.role) + ')' : ''}</option>`
-              )
-              .join('')}
-          </select>
-          <select id="editShiftSelect" class="role-select">
-            <option value="NT">Nghỉ (NT)</option>
-            ${Object.keys(SHIFT_WINDOWS)
-              .sort((a, b) => getShiftSortOrder(a) - getShiftSortOrder(b))
-              .map((k) => `<option value="${k}">Ca ${formatShiftRange(k)}</option>`)
-              .join('')}
-          </select>
-          <input type="text" id="editRoleInput" class="search-input" placeholder="Vị trí (ALL, HT...)" />
-          <div class="shift-edit-actions">
-            <button type="button" id="cancelShiftEditBtn" class="btn btn-ghost">Hủy</button>
-            <button type="button" id="saveShiftEditBtn" class="btn btn-primary">Lưu đổi ca</button>
-          </div>
-        </div>
       `;
 
       const editBtn = document.getElementById('editFocusShiftBtn');
-      const editForm = document.getElementById('shiftEditForm');
-      const swapSelect = document.getElementById('swapColleagueSelect');
-      const editShiftSelect = document.getElementById('editShiftSelect');
-      const editRoleInput = document.getElementById('editRoleInput');
-      const cancelBtn = document.getElementById('cancelShiftEditBtn');
-      const saveBtn = document.getElementById('saveShiftEditBtn');
-
-      swapSelect.addEventListener('change', () => {
-        const chosen = swappable.find((c) => c.normName === swapSelect.value);
-        if (chosen) {
-          editShiftSelect.value = chosen.shift || 'NT';
-          editRoleInput.value = chosen.role || '';
-        }
-      });
-
       editBtn.addEventListener('click', () => {
-        swapSelect.value = '';
-        editShiftSelect.value = focusEntry.shift || 'NT';
-        editRoleInput.value = focusEntry.role || '';
-        editForm.classList.toggle('hidden');
-      });
-      cancelBtn.addEventListener('click', () => {
-        editForm.classList.add('hidden');
-      });
-      saveBtn.addEventListener('click', () => {
-        updateFocusShiftForDay(iso, editShiftSelect.value, editRoleInput.value, swapSelect.value);
+        openShiftSwapModal(iso, dayData, focusEntry);
       });
     } else {
       focusDayCard.innerHTML = '<div class="empty-hint">Không tìm thấy nhân viên trọng tâm trong kỳ lịch này.</div>';
@@ -1028,10 +1127,10 @@
     fbSyncStatus.className = `upload-status ${isError ? 'error' : 'success'}`;
   }
 
-  function getStoreSignature(rosters) {
+  function getStoreSignature(rosters, swapHistory) {
     try {
-      return JSON.stringify(
-        (rosters || []).map((r) => {
+      return JSON.stringify({
+        rosters: (rosters || []).map((r) => {
           const focus = (r.staff || []).find((p) => isFocusPerson(p));
           return {
             id: r.id,
@@ -1040,17 +1139,22 @@
             datesCount: (r.dates || []).length,
             focusSchedule: focus ? focus.schedule : null
           };
-        })
-      );
+        }),
+        history: (swapHistory || []).map((h) => `${h.id}:${h.undone ? 1 : 0}`)
+      });
     } catch {
       return '';
     }
   }
 
-  function applyRemoteRosters(remoteRosters) {
+  function applyRemoteRosters(remoteRosters, remoteHistory) {
     store.rosters = (remoteRosters || []).slice().sort((a, b) => a.startISO.localeCompare(b.startISO));
+    if (Array.isArray(remoteHistory)) {
+      store.swapHistory = remoteHistory;
+    }
     saveStore();
     renderSavedRosterList();
+    renderSwapHistoryList();
     if (store.rosters.length > 0 && !selectedISO) {
       const latest = store.rosters[store.rosters.length - 1];
       const [y, m] = latest.startISO.split('-').map(Number);
@@ -1090,12 +1194,13 @@
       }
       const data = snap.data() || {};
       const imported = data.rostersJson ? JSON.parse(data.rostersJson) : [];
+      const importedHistory = data.swapHistoryJson ? JSON.parse(data.swapHistoryJson) : [];
       if (!Array.isArray(imported)) throw new Error('Dữ liệu Firebase không hợp lệ.');
 
-      const localSig = getStoreSignature(store.rosters);
-      const remoteSig = getStoreSignature(imported);
+      const localSig = getStoreSignature(store.rosters, store.swapHistory);
+      const remoteSig = getStoreSignature(imported, importedHistory);
       if (localSig !== remoteSig) {
-        applyRemoteRosters(imported);
+        applyRemoteRosters(imported, importedHistory);
       }
       setSyncBadge('☁️ Đã đồng bộ', 'ok');
       if (!silent) showFbStatus(`Đã tải ${imported.length} kỳ lịch từ Firebase!`);
@@ -1117,9 +1222,10 @@
     try {
       setSyncBadge('☁️ Đang đồng bộ...', 'syncing');
       if (!silent) showFbStatus('Đang đẩy lịch lên Firebase...');
-      const localSig = getStoreSignature(store.rosters);
+      const localSig = getStoreSignature(store.rosters, store.swapHistory);
       await firestoreDocRef.set({
         rostersJson: JSON.stringify(store.rosters),
+        swapHistoryJson: JSON.stringify(store.swapHistory || []),
         sig: localSig,
         updatedAt: new Date().toISOString()
       });
@@ -1165,11 +1271,12 @@
         try {
           const data = snap.data() || {};
           const imported = data.rostersJson ? JSON.parse(data.rostersJson) : [];
+          const importedHistory = data.swapHistoryJson ? JSON.parse(data.swapHistoryJson) : [];
           if (Array.isArray(imported)) {
-            const localSig = getStoreSignature(store.rosters);
-            const remoteSig = getStoreSignature(imported);
+            const localSig = getStoreSignature(store.rosters, store.swapHistory);
+            const remoteSig = getStoreSignature(imported, importedHistory);
             if (localSig !== remoteSig) {
-              applyRemoteRosters(imported);
+              applyRemoteRosters(imported, importedHistory);
             }
             setSyncBadge('☁️ Đã đồng bộ', 'ok');
           }
@@ -1274,6 +1381,36 @@
     openModal(manageModal);
   });
 
+  if (historyBtn) {
+    historyBtn.addEventListener('click', () => {
+      renderSwapHistoryList();
+      openModal(historyModal);
+    });
+  }
+
+  if (swapColleagueSelect) {
+    swapColleagueSelect.addEventListener('change', () => {
+      if (!activeSwapContext) return;
+      const chosen = activeSwapContext.swappable.find((c) => c.normName === swapColleagueSelect.value);
+      if (chosen) {
+        editShiftSelect.value = chosen.shift || 'NT';
+        editRoleInput.value = chosen.role || '';
+      }
+    });
+  }
+
+  if (saveShiftEditBtn) {
+    saveShiftEditBtn.addEventListener('click', () => {
+      if (!activeSwapContext) return;
+      updateFocusShiftForDay(
+        activeSwapContext.iso,
+        editShiftSelect.value,
+        editRoleInput.value,
+        swapColleagueSelect.value
+      );
+    });
+  }
+
   document.querySelectorAll('[data-close]').forEach((el) => {
     el.addEventListener('click', () => {
       const id = el.getAttribute('data-close');
@@ -1313,53 +1450,6 @@
       showToast(ok ? '✓ Đã đồng bộ dữ liệu mới nhất từ Firebase!' : 'Không kết nối được Firebase.', ok ? 'success' : 'error');
     });
   }
-
-  exportJsonBtn.addEventListener('click', () => {
-    const blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `lich-lam-viec-backup-${toTodayISO()}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  });
-
-  importJsonInput.addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      try {
-        const imported = JSON.parse(ev.target.result);
-        if (!imported || !Array.isArray(imported.rosters)) {
-          throw new Error('File JSON không đúng định dạng sao lưu.');
-        }
-        for (const r of imported.rosters) {
-          upsertRoster(r);
-        }
-        if (imported.focusNormName) {
-          store.focusNormName = imported.focusNormName;
-          saveStore();
-        }
-        renderSavedRosterList();
-        renderAll();
-        alert(`Đã nhập thành công ${imported.rosters.length} kỳ lịch!`);
-      } catch (err) {
-        alert(`Lỗi nhập JSON: ${err.message}`);
-      }
-      importJsonInput.value = '';
-    };
-    reader.readAsText(file, 'UTF-8');
-  });
-
-  clearAllBtn.addEventListener('click', () => {
-    if (!confirm('Xóa toàn bộ lịch đã lưu trên trình duyệt?')) return;
-    store.rosters = [];
-    saveStore();
-    renderSavedRosterList();
-    renderAll();
-    autoSyncPush();
-  });
 
   // --- Init ---
   loadStore();

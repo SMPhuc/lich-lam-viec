@@ -691,6 +691,40 @@ body {
   width: 100%;
 }
 
+.swap-modal-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.swap-field-label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.swap-two-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.history-undone {
+  opacity: 0.65;
+}
+
+.undone-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--off-bg);
+  color: var(--off-text);
+}
+
 .shift-edit-actions {
   grid-column: 1 / -1;
   display: flex;
@@ -1182,6 +1216,10 @@ body {
   }
   #uploadBtn,
   #manageBtn {
+    width: 100%;
+  }
+  #historyBtn {
+    grid-column: 1 / -1;
     width: 100%;
   }
   .month-label {
