@@ -398,6 +398,8 @@
   function expandSheetMerges(ws, XLSX) {
     if (!ws || !ws['!merges'] || !XLSX || !XLSX.utils) return;
     for (const merge of ws['!merges']) {
+      // Không bung ô gộp dọc ở cột No. (0) và Họ tên (1) để giữ đúng cấu trúc 2 dòng/nhân viên (dòng ca + dòng vị trí)
+      if (merge.s.c <= 1 && merge.e.r > merge.s.r) continue;
       const startAddr = XLSX.utils.encode_cell(merge.s);
       const startCell = ws[startAddr];
       if (!startCell) continue;
