@@ -29,6 +29,9 @@
   let viewYear = new Date().getFullYear();
   let viewMonth = new Date().getMonth() + 1; // 1-12
   let selectedISO = null;
+  let activePeriodId = null;
+  let activeShiftFilter = null;
+  let activeRoleFilter = null;
 
   // DOM refs
   const focusPersonName = document.getElementById('focusPersonName');
@@ -124,16 +127,24 @@
   function getMonthDayMap(year, month) {
     const prefix = `${year}-${String(month).padStart(2, '0')}-`;
     const dayMap = {};
-    const matchedPeriods = [];
+    const matchedPeriodsMap = new Map();
 
     // Duyệt theo thứ tự uploadedAt tăng dần để file mới hơn ghi đè nếu trùng ngày
     const sorted = [...store.rosters].sort((a, b) => (a.uploadedAt || '').localeCompare(b.uploadedAt || ''));
 
     for (const roster of sorted) {
-      let hasDateInMonth = false;
-      for (const d of roster.dates) {
-        if (!d.iso.startsWith(prefix)) continue;
-        hasDateInMonth = true;
+      const datesInMonth = roster.dates.filter((d) => d.iso.startsWith(prefix));
+      if (datesInMonth.length === 0) continue;
+
+      matchedPeriodsMap.set(roster.id, {
+        id: roster.id,
+        label: roster.dateRangeText,
+        startISO: datesInMonth[0].iso
+      });
+
+      if (activePeriodId && roster.id !== activePeriodId) continue;
+
+      for (const d of datesInMonth) {
         dayMap[d.iso] = {
           iso: d.iso,
           note: d.note || '',
@@ -152,9 +163,14 @@
           })
         };
       }
-      if (hasDateInMonth) {
-        matchedPeriods.push(roster.dateRangeText);
-      }
+    }
+
+    const matchedPeriods = Array.from(matchedPeriodsMap.values()).sort((a, b) =>
+      a.startISO.localeCompare(b.startISO)
+    );
+    if (activePeriodId && !matchedPeriods.some((p) => p.id === activePeriodId)) {
+      activePeriodId = null;
+      return getMonthDayMap(year, month);
     }
 
     return { dayMap, matchedPeriods };
@@ -198,6 +214,13 @@
     renderDayDetail(dayMap[selectedISO] || null, selectedISO);
   }
 
+  function getShiftSortOrder(shift) {
+    const n = parseInt(shift, 10);
+    if (isNaN(n)) return 999;
+    // Ca 0h (0h-6h) xếp cuối ngày sau 22h để đảm bảo thứ tự từ sáng -> chiều -> tối -> đêm
+    return n === 0 ? 24 : n;
+  }
+
   function renderStats(dayMap, matchedPeriods) {
     let workDays = 0;
     let offDays = 0;
@@ -214,8 +237,7 @@
         offDays++;
       } else {
         workDays++;
-        const sLabel = formatShiftLabel(entry.shift);
-        shiftCounts[sLabel] = (shiftCounts[sLabel] || 0) + 1;
+        shiftCounts[entry.shift] = (shiftCounts[entry.shift] || 0) + 1;
         if (entry.role) {
           roleCounts[entry.role] = (roleCounts[entry.role] || 0) + 1;
         }
@@ -226,22 +248,53 @@
     statOffDays.textContent = offDays;
 
     statBreakdown.innerHTML = '';
-    const shiftEntries = Object.entries(shiftCounts);
-    const roleEntries = Object.entries(roleCounts);
-    if (shiftEntries.length === 0) {
+    // Sắp xếp ca từ sáng đến tối
+    const shiftEntries = Object.entries(shiftCounts).sort(
+      (a, b) => getShiftSortOrder(a[0]) - getShiftSortOrder(b[0])
+    );
+    // Sắp xếp vị trí từ lớn đến bé
+    const roleEntries = Object.entries(roleCounts).sort(
+      (a, b) => b[1] - a[1] || a[0].localeCompare(b[0])
+    );
+
+    if (shiftEntries.length === 0 && roleEntries.length === 0) {
       statBreakdown.innerHTML = '<span class="mini-chip">Chưa có dữ liệu tháng này</span>';
     } else {
-      for (const [k, v] of shiftEntries) {
-        const chip = document.createElement('span');
-        chip.className = 'mini-chip';
-        chip.textContent = `Ca ${k}: ${v}`;
+      for (const [rawShift, count] of shiftEntries) {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = `mini-chip clickable-chip${activeShiftFilter === rawShift ? ' is-active' : ''}`;
+        chip.textContent = `Ca ${formatShiftLabel(rawShift)}: ${count}`;
+        chip.title = 'Bấm để lọc ngày theo ca này';
+        chip.addEventListener('click', () => {
+          activeShiftFilter = activeShiftFilter === rawShift ? null : rawShift;
+          renderAll();
+        });
         statBreakdown.appendChild(chip);
       }
-      for (const [k, v] of roleEntries) {
-        const chip = document.createElement('span');
-        chip.className = 'mini-chip';
-        chip.textContent = `${k}: ${v}`;
+      for (const [role, count] of roleEntries) {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = `mini-chip clickable-chip${activeRoleFilter === role ? ' is-active' : ''}`;
+        chip.textContent = `${role}: ${count}`;
+        chip.title = 'Bấm để lọc ngày theo vị trí này';
+        chip.addEventListener('click', () => {
+          activeRoleFilter = activeRoleFilter === role ? null : role;
+          renderAll();
+        });
         statBreakdown.appendChild(chip);
+      }
+      if (activeShiftFilter || activeRoleFilter) {
+        const resetChip = document.createElement('button');
+        resetChip.type = 'button';
+        resetChip.className = 'mini-chip clickable-chip';
+        resetChip.textContent = '✕ Bỏ lọc';
+        resetChip.addEventListener('click', () => {
+          activeShiftFilter = null;
+          activeRoleFilter = null;
+          renderAll();
+        });
+        statBreakdown.appendChild(resetChip);
       }
     }
 
@@ -250,9 +303,16 @@
       activePeriods.innerHTML = '<span class="mini-chip">Chưa tải lịch tháng này</span>';
     } else {
       for (const p of matchedPeriods) {
-        const chip = document.createElement('span');
-        chip.className = 'period-chip';
-        chip.textContent = p;
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = `period-chip clickable-chip${activePeriodId === p.id ? ' is-active' : ''}`;
+        chip.textContent = p.label;
+        chip.title = activePeriodId === p.id ? 'Bấm để hiện tất cả kỳ trong tháng' : 'Bấm để chỉ xem kỳ này';
+        chip.addEventListener('click', () => {
+          activePeriodId = activePeriodId === p.id ? null : p.id;
+          selectedISO = p.startISO;
+          renderAll();
+        });
         activePeriods.appendChild(chip);
       }
     }
@@ -302,6 +362,13 @@
 
       if (dayData) {
         const focusEntry = dayData.entries.find((e) => isFocusPerson(e));
+        if (activeShiftFilter || activeRoleFilter) {
+          const matchShift = !activeShiftFilter || (focusEntry && focusEntry.shift === activeShiftFilter);
+          const matchRole = !activeRoleFilter || (focusEntry && focusEntry.role === activeRoleFilter);
+          if (!matchShift || !matchRole) {
+            cell.classList.add('is-dimmed');
+          }
+        }
         if (focusEntry && (focusEntry.shift || focusEntry.role)) {
           const kind = classifyShift(focusEntry.shift);
           if (focusEntry.shift) {
@@ -605,12 +672,14 @@
       return;
     }
 
-    for (const r of store.rosters) {
+    // Sắp xếp từ mới đến cũ (cũ nhất ở dưới cùng)
+    const sortedRosters = [...store.rosters].sort((a, b) => b.startISO.localeCompare(a.startISO));
+    for (const r of sortedRosters) {
       const item = document.createElement('div');
       item.className = 'saved-roster-item';
       item.innerHTML = `
         <div>
-          <div class="saved-roster-title">${escapeHtml(r.dateRangeText)} — ${escapeHtml(r.title)}</div>
+          <div class="saved-roster-title">${escapeHtml(r.dateRangeText)}</div>
           <div class="saved-roster-meta">${r.staff.length} nhân viên • ${r.dates.length} ngày • Nguồn: ${escapeHtml(r.sourceName || 'File')}</div>
         </div>
         <div class="colleague-badges">
@@ -811,6 +880,9 @@
       viewMonth = 12;
       viewYear--;
     }
+    activePeriodId = null;
+    activeShiftFilter = null;
+    activeRoleFilter = null;
     renderAll();
   });
 
@@ -820,6 +892,9 @@
       viewMonth = 1;
       viewYear++;
     }
+    activePeriodId = null;
+    activeShiftFilter = null;
+    activeRoleFilter = null;
     renderAll();
   });
 
@@ -828,6 +903,9 @@
     viewYear = now.getFullYear();
     viewMonth = now.getMonth() + 1;
     selectedISO = toTodayISO();
+    activePeriodId = null;
+    activeShiftFilter = null;
+    activeRoleFilter = null;
     renderAll();
   });
 

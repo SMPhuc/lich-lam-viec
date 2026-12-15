@@ -306,6 +306,34 @@ body {
   border: 1px solid var(--primary-border);
 }
 
+.clickable-chip {
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.15s, border-color 0.15s, transform 0.1s;
+}
+
+.clickable-chip:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.clickable-chip.is-active {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+
+.day-cell.is-dimmed {
+  opacity: 0.28;
+}
+
+.app-footer {
+  margin-top: 18px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
 /* Main Grid */
 .main-grid {
   display: grid;

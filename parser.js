@@ -150,7 +150,8 @@
       }
 
       if (i === 0 && !joined.match(rangeRegex)) {
-        title = joined;
+        const uniqueCells = Array.from(new Set(rows[i].map(cellStr).filter(Boolean)));
+        title = uniqueCells.join(' ') || 'DOE ROSTER';
         continue;
       }
 
