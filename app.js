@@ -302,24 +302,27 @@
 
       if (dayData) {
         const focusEntry = dayData.entries.find((e) => isFocusPerson(e));
-        if (focusEntry && focusEntry.shift) {
+        if (focusEntry && (focusEntry.shift || focusEntry.role)) {
           const kind = classifyShift(focusEntry.shift);
-          const pill = document.createElement('div');
-          pill.className = `shift-pill shift-${kind}`;
+          if (focusEntry.shift) {
+            const pill = document.createElement('div');
+            pill.className = `shift-pill shift-${kind}`;
 
-          const shiftTxt = document.createElement('span');
-          shiftTxt.textContent = formatShiftLabel(focusEntry.shift);
-          pill.appendChild(shiftTxt);
+            const shiftTxt = document.createElement('span');
+            shiftTxt.textContent = formatShiftLabel(focusEntry.shift);
+            pill.appendChild(shiftTxt);
+            cell.appendChild(pill);
+          }
 
           if (focusEntry.role) {
-            const roleTxt = document.createElement('span');
-            roleTxt.className = 'role-tag';
-            roleTxt.textContent = focusEntry.role;
-            pill.appendChild(roleTxt);
+            const roleBadge = document.createElement('div');
+            roleBadge.className = 'day-role-badge';
+            roleBadge.textContent = focusEntry.role;
+            roleBadge.title = `Vị trí: ${focusEntry.role}`;
+            cell.appendChild(roleBadge);
           }
-          cell.appendChild(pill);
 
-          if (kind !== 'off') {
+          if (focusEntry.shift && kind !== 'off') {
             const sameCount = dayData.entries.filter(
               (e) => !isFocusPerson(e) && e.shift === focusEntry.shift
             ).length;
@@ -327,7 +330,7 @@
             coEl.className = 'coworker-mini';
             coEl.textContent = `👥 ${sameCount} người cùng ca`;
             cell.appendChild(coEl);
-          } else {
+          } else if (focusEntry.shift) {
             const coEl = document.createElement('div');
             coEl.className = 'coworker-mini';
             coEl.textContent = 'Nghỉ theo lịch';

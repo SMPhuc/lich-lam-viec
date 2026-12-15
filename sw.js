@@ -1,4 +1,4 @@
-const CACHE_NAME = 'doe-roster-v6';
+const CACHE_NAME = 'doe-roster-v7';
 const ASSETS = [
   './',
   './index.html',
