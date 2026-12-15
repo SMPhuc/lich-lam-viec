@@ -879,7 +879,8 @@
         return;
       }
       const rect = calendarPanel.getBoundingClientRect();
-      if (rect.bottom < 120 || window.scrollY > 260) {
+      // Chỉ hiện nút khi phần lịch đã cuộn khuất lên trên màn hình
+      if (rect.bottom < 160) {
         backToCalBtn.classList.add('is-visible');
       } else {
         backToCalBtn.classList.remove('is-visible');
