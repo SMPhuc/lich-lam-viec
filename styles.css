@@ -286,6 +286,19 @@ body {
   gap: 6px;
 }
 
+.stat-breakdown-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.stat-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
 .mini-chip {
   font-size: 12px;
   font-weight: 600;

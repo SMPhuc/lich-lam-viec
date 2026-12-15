@@ -260,42 +260,58 @@
     if (shiftEntries.length === 0 && roleEntries.length === 0) {
       statBreakdown.innerHTML = '<span class="mini-chip">Chưa có dữ liệu tháng này</span>';
     } else {
-      for (const [rawShift, count] of shiftEntries) {
-        const chip = document.createElement('button');
-        chip.type = 'button';
-        chip.className = `mini-chip clickable-chip${activeShiftFilter === rawShift ? ' is-active' : ''}`;
-        chip.textContent = `Ca ${formatShiftLabel(rawShift)}: ${count}`;
-        chip.title = 'Bấm để lọc ngày theo ca này';
-        chip.addEventListener('click', () => {
-          activeShiftFilter = activeShiftFilter === rawShift ? null : rawShift;
-          renderAll();
-        });
-        statBreakdown.appendChild(chip);
+      const container = document.createElement('div');
+      container.className = 'stat-breakdown-rows';
+
+      if (shiftEntries.length > 0) {
+        const shiftRow = document.createElement('div');
+        shiftRow.className = 'stat-row';
+        for (const [rawShift, count] of shiftEntries) {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = `mini-chip clickable-chip${activeShiftFilter === rawShift ? ' is-active' : ''}`;
+          chip.textContent = `Ca ${formatShiftLabel(rawShift)}: ${count}`;
+          chip.title = 'Bấm để lọc ngày theo ca này';
+          chip.addEventListener('click', () => {
+            activeShiftFilter = activeShiftFilter === rawShift ? null : rawShift;
+            renderAll();
+          });
+          shiftRow.appendChild(chip);
+        }
+        container.appendChild(shiftRow);
       }
-      for (const [role, count] of roleEntries) {
-        const chip = document.createElement('button');
-        chip.type = 'button';
-        chip.className = `mini-chip clickable-chip${activeRoleFilter === role ? ' is-active' : ''}`;
-        chip.textContent = `${role}: ${count}`;
-        chip.title = 'Bấm để lọc ngày theo vị trí này';
-        chip.addEventListener('click', () => {
-          activeRoleFilter = activeRoleFilter === role ? null : role;
-          renderAll();
-        });
-        statBreakdown.appendChild(chip);
+
+      if (roleEntries.length > 0 || activeShiftFilter || activeRoleFilter) {
+        const roleRow = document.createElement('div');
+        roleRow.className = 'stat-row';
+        for (const [role, count] of roleEntries) {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = `mini-chip clickable-chip${activeRoleFilter === role ? ' is-active' : ''}`;
+          chip.textContent = `${role}: ${count}`;
+          chip.title = 'Bấm để lọc ngày theo vị trí này';
+          chip.addEventListener('click', () => {
+            activeRoleFilter = activeRoleFilter === role ? null : role;
+            renderAll();
+          });
+          roleRow.appendChild(chip);
+        }
+        if (activeShiftFilter || activeRoleFilter) {
+          const resetChip = document.createElement('button');
+          resetChip.type = 'button';
+          resetChip.className = 'mini-chip clickable-chip';
+          resetChip.textContent = '✕ Bỏ lọc';
+          resetChip.addEventListener('click', () => {
+            activeShiftFilter = null;
+            activeRoleFilter = null;
+            renderAll();
+          });
+          roleRow.appendChild(resetChip);
+        }
+        container.appendChild(roleRow);
       }
-      if (activeShiftFilter || activeRoleFilter) {
-        const resetChip = document.createElement('button');
-        resetChip.type = 'button';
-        resetChip.className = 'mini-chip clickable-chip';
-        resetChip.textContent = '✕ Bỏ lọc';
-        resetChip.addEventListener('click', () => {
-          activeShiftFilter = null;
-          activeRoleFilter = null;
-          renderAll();
-        });
-        statBreakdown.appendChild(resetChip);
-      }
+
+      statBreakdown.appendChild(container);
     }
 
     activePeriods.innerHTML = '';
