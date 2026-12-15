@@ -542,11 +542,8 @@ body {
   gap: 8px;
 }
 
-.btn-mobile-only {
+.floating-back-btn {
   display: none;
-  padding: 5px 10px;
-  font-size: 12px;
-  white-space: nowrap;
 }
 
 .detail-date-row {
@@ -976,8 +973,32 @@ body {
     position: static;
     max-height: none;
   }
-  .btn-mobile-only {
+  .floating-back-btn {
     display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    position: fixed;
+    right: 14px;
+    bottom: 20px;
+    z-index: 40;
+    padding: 10px 15px;
+    border: none;
+    border-radius: 999px;
+    background: var(--primary);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(10px);
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .floating-back-btn.is-visible {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
   }
 }
 

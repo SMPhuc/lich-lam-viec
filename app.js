@@ -872,6 +872,22 @@
         calendarPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     });
+
+    const toggleFloatingBackBtn = () => {
+      if (window.innerWidth > 1024 || !calendarPanel) {
+        backToCalBtn.classList.remove('is-visible');
+        return;
+      }
+      const rect = calendarPanel.getBoundingClientRect();
+      if (rect.bottom < 120 || window.scrollY > 260) {
+        backToCalBtn.classList.add('is-visible');
+      } else {
+        backToCalBtn.classList.remove('is-visible');
+      }
+    };
+
+    window.addEventListener('scroll', toggleFloatingBackBtn, { passive: true });
+    window.addEventListener('resize', toggleFloatingBackBtn, { passive: true });
   }
 
   prevMonthBtn.addEventListener('click', () => {
