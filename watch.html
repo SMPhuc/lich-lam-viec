@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Lịch Thông (Watch)</title>
+  <link rel="stylesheet" href="watch.css" />
+</head>
+<body>
+  <div class="watch-app">
+    <!-- Top bar -->
+    <header class="w-topbar">
+      <div class="w-nav">
+        <button id="wPrevBtn" class="w-icon-btn" type="button" aria-label="Tháng trước">◀</button>
+        <span id="wMonthLabel" class="w-month-label">12/2026</span>
+        <button id="wNextBtn" class="w-icon-btn" type="button" aria-label="Tháng sau">▶</button>
+      </div>
+      <div class="w-right-btns">
+        <button id="wTodayBtn" class="w-pill-btn" type="button">Hôm nay</button>
+        <button id="wSyncBtn" class="w-icon-btn" type="button" title="Đồng bộ Firebase" aria-label="Đồng bộ">🔄</button>
+      </div>
+    </header>
+
+    <!-- Tab Switcher -->
+    <div class="w-tabs">
+      <button id="tabCalBtn" class="w-tab is-active" type="button">📅 Lịch tháng</button>
+      <button id="tabDetailBtn" class="w-tab" type="button">📋 Chi tiết ngày</button>
+    </div>
+
+    <!-- View 1: Calendar Grid -->
+    <section id="wCalView" class="w-view">
+      <div id="wSyncStatus" class="w-sync-line">Đang đồng bộ...</div>
+      <div class="w-weekdays">
+        <div>T2</div><div>T3</div><div>T4</div><div>T5</div><div>T6</div>
+        <div class="wknd">T7</div><div class="wknd">CN</div>
+      </div>
+      <div id="wCalGrid" class="w-cal-grid"></div>
+    </section>
+
+    <!-- View 2: Selected Day Detail -->
+    <section id="wDetailView" class="w-view hidden">
+      <div class="w-detail-head">
+        <button id="wBackBtn" class="w-pill-btn" type="button">◀ Lịch</button>
+        <strong id="wDetailTitle" class="w-detail-date">17/12/2026 (T5)</strong>
+      </div>
+
+      <div id="wHeroCard" class="w-hero-card"></div>
+      <div id="wMeetupCard" class="w-meetup-card hidden"></div>
+
+      <div class="w-section-title">
+        <span>Làm CÙNG CA</span>
+        <span id="wSameCount" class="w-badge">0</span>
+      </div>
+      <div id="wSameList" class="w-list"></div>
+
+      <details class="w-details">
+        <summary class="w-section-title clickable">
+          <span>Làm KHÁC CA ▾</span>
+          <span id="wOtherCount" class="w-badge">0</span>
+        </summary>
+        <div id="wOtherList" class="w-list"></div>
+      </details>
+    </section>
+  </div>
+
+  <script src="parser.js"></script>
+  <script src="watch.js"></script>
+</body>
+</html>
