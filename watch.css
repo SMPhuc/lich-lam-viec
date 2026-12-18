@@ -6,14 +6,14 @@
   --w-muted: #94a3b8;
   --w-primary: #3b82f6;
 
-  --m-bg: #78350f;
-  --m-txt: #fde68a;
-  --a-bg: #1e3a8a;
-  --a-txt: #bfdbfe;
-  --e-bg: #4c1d95;
-  --e-txt: #ddd6fe;
-  --o-bg: #1e293b;
-  --o-txt: #94a3b8;
+  --m-bg: #facc15;
+  --m-txt: #111827;
+  --a-bg: #0284c7;
+  --a-txt: #ffffff;
+  --e-bg: #db2777;
+  --e-txt: #ffffff;
+  --o-bg: #334155;
+  --o-txt: #cbd5e1;
 }
 
 * {

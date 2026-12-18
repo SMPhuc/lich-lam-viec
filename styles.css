@@ -9,21 +9,21 @@
   --primary-soft: #eff6ff;
   --primary-border: #bfdbfe;
 
-  --morning-bg: #fef3c7;
-  --morning-text: #92400e;
-  --morning-dot: #f59e0b;
+  --morning-bg: #fef08a;
+  --morning-text: #713f12;
+  --morning-dot: #eab308;
 
-  --afternoon-bg: #dbeafe;
-  --afternoon-text: #1e40af;
-  --afternoon-dot: #3b82f6;
+  --afternoon-bg: #0284c7;
+  --afternoon-text: #ffffff;
+  --afternoon-dot: #0284c7;
 
-  --evening-bg: #ede9fe;
-  --evening-text: #5b21b6;
-  --evening-dot: #8b5cf6;
+  --evening-bg: #db2777;
+  --evening-text: #ffffff;
+  --evening-dot: #db2777;
 
-  --off-bg: #f1f5f9;
-  --off-text: #64748b;
-  --off-dot: #94a3b8;
+  --off-bg: #e2e8f0;
+  --off-text: #475569;
+  --off-dot: #64748b;
 
   --danger: #dc2626;
   --danger-soft: #fef2f2;
