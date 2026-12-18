@@ -4,27 +4,25 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Lịch Thông (Watch)</title>
-  <link rel="stylesheet" href="watch.css?v=27" />
+  <link rel="stylesheet" href="watch.css?v=28" />
 </head>
 <body>
   <div class="watch-app">
-    <!-- Top bar -->
+    <!-- Top bar: centered inside squircle safe area -->
     <header class="w-topbar">
       <div class="w-nav">
         <button id="wPrevBtn" class="w-icon-btn" type="button" aria-label="Tháng trước">◀</button>
         <span id="wMonthLabel" class="w-month-label">12/2026</span>
         <button id="wNextBtn" class="w-icon-btn" type="button" aria-label="Tháng sau">▶</button>
       </div>
-      <div class="w-right-btns">
-        <button id="wTodayBtn" class="w-pill-btn" type="button">Hôm nay</button>
-        <button id="wSyncBtn" class="w-icon-btn" type="button" title="Đồng bộ Firebase" aria-label="Đồng bộ">🔄</button>
-      </div>
+      <button id="wTodayBtn" class="w-pill-btn" type="button">Hôm nay</button>
+      <button id="wSyncBtn" class="w-icon-btn" type="button" title="Đồng bộ Firebase" aria-label="Đồng bộ">🔄</button>
     </header>
 
     <!-- Tab Switcher -->
     <div class="w-tabs">
-      <button id="tabCalBtn" class="w-tab is-active" type="button">📅 Lịch tháng</button>
-      <button id="tabDetailBtn" class="w-tab" type="button">📋 Chi tiết ngày</button>
+      <button id="tabCalBtn" class="w-tab is-active" type="button">📅 Lịch</button>
+      <button id="tabDetailBtn" class="w-tab" type="button">📋 Chi tiết</button>
     </div>
 
     <!-- View 1: Calendar Grid -->
@@ -63,7 +61,7 @@
     </section>
   </div>
 
-  <script src="parser.js?v=27"></script>
-  <script src="watch.js?v=27"></script>
+  <script src="parser.js?v=28"></script>
+  <script src="watch.js?v=28"></script>
 </body>
 </html>

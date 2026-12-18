@@ -39,51 +39,46 @@ body {
   max-width: 490px;
   min-height: 100vh;
   margin: 0 auto;
-  /* Chừa vùng an toàn rộng rãi cho 4 góc bo cong của đồng hồ, các nút cách xa viền */
-  padding: 28px 20px 36px;
+  /* Vùng an toàn cho mặt đồng hồ bo 4 góc sâu (~18-20% bán kính góc) */
+  padding: 28px 14px 48px;
 }
 
-/* Top bar */
+/* Top bar: căn giữa, cách xa 2 góc trên */
 .w-topbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 0 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 22px;
   margin-bottom: 8px;
 }
 
 .w-nav {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   background: var(--w-card);
   border: 1px solid var(--w-border);
   border-radius: 12px;
-  padding: 3px 5px;
+  padding: 2px 4px;
 }
 
 .w-month-label {
   font-weight: 800;
-  font-size: 13.5px;
-  min-width: 58px;
+  font-size: 13px;
+  min-width: 54px;
   text-align: center;
 }
 
-.w-right-btns {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
 .w-icon-btn {
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   border-radius: 10px;
   border: none;
   background: var(--w-card);
   color: var(--w-text);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   cursor: pointer;
   display: grid;
@@ -91,32 +86,32 @@ body {
 }
 
 .w-pill-btn {
-  padding: 9px 14px;
+  padding: 8px 13px;
   border-radius: 10px;
   border: 1px solid var(--w-border);
   background: var(--w-card);
   color: var(--w-text);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
 }
 
-/* Tabs */
+/* Tabs: thụt vào 20px hai bên và bo tròn để không chạm góc bo */
 .w-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
-  padding: 0 10px;
-  margin-bottom: 8px;
+  padding: 0 20px;
+  margin-bottom: 6px;
 }
 
 .w-tab {
-  padding: 10px 8px;
-  border-radius: 10px;
+  padding: 9px 6px;
+  border-radius: 999px;
   border: 1px solid var(--w-border);
   background: var(--w-card);
   color: var(--w-muted);
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -166,16 +161,16 @@ body {
 
 .w-cell {
   min-width: 0;
-  min-height: 46px;
-  border-radius: 8px;
+  min-height: 40px;
+  border-radius: 7px;
   border: 1px solid var(--w-border);
   background: var(--w-card);
-  padding: 2px 2px;
+  padding: 2px 1px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  gap: 2px;
+  gap: 1px;
   color: var(--w-text);
   cursor: pointer;
 }
