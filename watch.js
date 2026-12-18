@@ -24,7 +24,6 @@
   const wNextBtn = document.getElementById('wNextBtn');
   const wMonthLabel = document.getElementById('wMonthLabel');
   const wTodayBtn = document.getElementById('wTodayBtn');
-  const wSyncBtn = document.getElementById('wSyncBtn');
   const wSyncStatus = document.getElementById('wSyncStatus');
   const wCalView = document.getElementById('wCalView');
   const wDetailView = document.getElementById('wDetailView');
@@ -247,9 +246,12 @@
 
       cell.innerHTML = `<div class="w-day-num">${day}</div>${shiftHtml}${roleHtml}`;
       cell.addEventListener('click', () => {
-        selectedISO = iso;
-        render();
-        setTab('detail');
+        if (selectedISO === iso) {
+          setTab('detail');
+        } else {
+          selectedISO = iso;
+          render();
+        }
       });
       wCalGrid.appendChild(cell);
     }
@@ -387,10 +389,15 @@
     viewMonth = now.getMonth() + 1;
     selectedISO = toTodayISO();
     render();
-    setTab('detail');
+    setTab('cal');
   });
-  wSyncBtn.addEventListener('click', syncFirebase);
   wBackBtn.addEventListener('click', () => setTab('cal'));
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      syncFirebase();
+    }
+  });
 
   // Init
   loadCache();

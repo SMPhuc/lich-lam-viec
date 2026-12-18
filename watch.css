@@ -39,8 +39,8 @@ body {
   max-width: 490px;
   min-height: 100vh;
   margin: 0 auto;
-  /* Vùng an toàn cho mặt đồng hồ bo 4 góc sâu (~18-20% bán kính góc) */
-  padding: 28px 14px 48px;
+  /* Vùng an toàn cho mặt đồng hồ bo 4 góc sâu */
+  padding: 20px 14px 28px;
 }
 
 /* Top bar: căn giữa, cách xa 2 góc trên */
@@ -170,8 +170,8 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: 1px;
+  justify-content: flex-start;
+  gap: 2px;
   color: var(--w-text);
   cursor: pointer;
 }
@@ -223,6 +223,7 @@ body {
   font-size: 8.5px;
   font-weight: 700;
   color: #cbd5e1;
+  margin-top: 2px;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
