@@ -26,8 +26,6 @@
   const wTodayBtn = document.getElementById('wTodayBtn');
   const wSyncBtn = document.getElementById('wSyncBtn');
   const wSyncStatus = document.getElementById('wSyncStatus');
-  const tabCalBtn = document.getElementById('tabCalBtn');
-  const tabDetailBtn = document.getElementById('tabDetailBtn');
   const wCalView = document.getElementById('wCalView');
   const wDetailView = document.getElementById('wDetailView');
   const wCalGrid = document.getElementById('wCalGrid');
@@ -86,13 +84,9 @@
 
   function setTab(mode) {
     if (mode === 'detail') {
-      tabCalBtn.classList.remove('is-active');
-      tabDetailBtn.classList.add('is-active');
       wCalView.classList.add('hidden');
       wDetailView.classList.remove('hidden');
     } else {
-      tabDetailBtn.classList.remove('is-active');
-      tabCalBtn.classList.add('is-active');
       wDetailView.classList.add('hidden');
       wCalView.classList.remove('hidden');
     }
@@ -396,8 +390,6 @@
     setTab('detail');
   });
   wSyncBtn.addEventListener('click', syncFirebase);
-  tabCalBtn.addEventListener('click', () => setTab('cal'));
-  tabDetailBtn.addEventListener('click', () => setTab('detail'));
   wBackBtn.addEventListener('click', () => setTab('cal'));
 
   // Init
