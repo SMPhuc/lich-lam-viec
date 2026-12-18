@@ -24,6 +24,7 @@
   const wNextBtn = document.getElementById('wNextBtn');
   const wMonthLabel = document.getElementById('wMonthLabel');
   const wTodayBtn = document.getElementById('wTodayBtn');
+  const wQuickSummary = document.getElementById('wQuickSummary');
   const wSyncStatus = document.getElementById('wSyncStatus');
   const wCalView = document.getElementById('wCalView');
   const wDetailView = document.getElementById('wDetailView');
@@ -36,6 +37,7 @@
   const wSameList = document.getElementById('wSameList');
   const wOtherCount = document.getElementById('wOtherCount');
   const wOtherList = document.getElementById('wOtherList');
+  const wToast = document.getElementById('wToast');
 
   function toTodayISO() {
     const d = new Date();
@@ -47,6 +49,17 @@
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;');
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    if (!wToast) return;
+    wToast.textContent = msg;
+    wToast.classList.remove('hidden');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      wToast.classList.add('hidden');
+    }, 2200);
   }
 
   function shiftClass(shift) {
@@ -63,6 +76,12 @@
     if (/^NT$/i.test(s)) return 'NT';
     if (/^\d{1,2}$/.test(s)) return `${s}h`;
     return s;
+  }
+
+  function getShiftSortOrder(shift) {
+    const n = parseInt(shift, 10);
+    if (isNaN(n)) return 999;
+    return n === 0 ? 24 : n;
   }
 
   function loadCache() {
@@ -85,11 +104,21 @@
     if (mode === 'detail') {
       wCalView.classList.add('hidden');
       wDetailView.classList.remove('hidden');
+      window.scrollTo(0, 0);
     } else {
       wDetailView.classList.add('hidden');
       wCalView.classList.remove('hidden');
     }
   }
+
+  // Cho phép MainActivity.java gọi khi bấm/vuốt Back hệ thống
+  window.__watchOnBack = function () {
+    if (wDetailView && !wDetailView.classList.contains('hidden')) {
+      setTab('cal');
+      return 'CAL';
+    }
+    return 'ROOT';
+  };
 
   function getMonthDayMap(year, month) {
     const prefix = `${year}-${String(month).padStart(2, '0')}-`;
@@ -144,11 +173,9 @@
     return `${String(s).padStart(2, '0')}h–${String(e).padStart(2, '0')}h`;
   }
 
-  function renderMeetup(iso, focusEntry) {
-    if (!focusEntry) {
-      wMeetupCard.className = 'w-meetup-card hidden';
-      return;
-    }
+  function computeMeetupSummary(iso, focusEntry) {
+    if (!focusEntry) return { cls: 'w-meetup-card hidden', html: '', short: '' };
+
     const [y, m, d] = iso.split('-').map(Number);
     const dow = new Date(y, m - 1, d).getDay();
     const isWeekend = dow === 0 || dow === 6;
@@ -166,17 +193,22 @@
 
     let cls = 'w-meetup-card';
     let text = '';
+    let short = '';
 
     if (isWeekend) {
       if (wKind === 'off' || !focusEntry.shift) {
         cls += ' is-free';
         text = '<strong>Cả ngày (06h–23h)</strong> — Cuối tuần cả hai cùng nghỉ!';
+        short = 'Cả ngày';
       } else if (meetNormal.length) {
         cls += ' is-free';
-        text = `Gặp được: <strong>${meetNormal.map(([s, e]) => fmtHR(s, e)).join(', ')}</strong>`;
+        const rTxt = meetNormal.map(([s, e]) => fmtHR(s, e)).join(', ');
+        text = `Gặp được: <strong>${rTxt}</strong>`;
+        short = rTxt;
       } else {
         cls += ' is-none';
         text = 'Khó gặp trong ngày do lịch Thông bận.';
+        short = 'Khó gặp';
       }
     } else if (isBadminton) {
       const meetBad = intersectIntervals([[6, 8], [20, 23]], wifeFree).filter(([s]) => s >= 19);
@@ -186,13 +218,18 @@
       if (meetBad.length) {
         cls += ' is-free';
         parts.push(`Tối (đánh cầu 19h–20h): <strong>19h/20h–${meetBad[0][1]}h</strong>`);
+        short = `Tối 19h/20h–${meetBad[0][1]}h`;
       } else if (meetNormal.some(([s]) => s >= 17)) {
         const ev = meetNormal.filter(([s]) => s >= 17).map(([s, e]) => fmtHR(s, e)).join(', ');
         parts.push(`Tối (nếu nghỉ cầu): <strong>${ev}</strong>`);
+        short = morn[0] || `Tối ${ev}`;
+      } else if (morn.length) {
+        short = `Sáng ${morn[0]}`;
       }
       if (!parts.length) {
         cls += ' is-none';
         text = `Không trùng giờ rảnh (Thông ${formatShiftRange(focusEntry.shift)}, Phúc 08h–17h).`;
+        short = 'Khó gặp';
       } else {
         text = parts.join('<br>');
       }
@@ -200,14 +237,58 @@
       if (!meetNormal.length) {
         cls += ' is-none';
         text = `Khó gặp (Phúc 08h–17h, Thông ${formatShiftRange(focusEntry.shift)}).`;
+        short = 'Khó gặp';
       } else {
         if (meetNormal.some(([s]) => s >= 17)) cls += ' is-free';
-        text = `Gặp được: <strong>${meetNormal.map(([s, e]) => fmtHR(s, e)).join(', ')}</strong>`;
+        const rTxt = meetNormal.map(([s, e]) => fmtHR(s, e)).join(', ');
+        text = `Gặp được: <strong>${rTxt}</strong>`;
+        short = rTxt;
       }
     }
 
-    wMeetupCard.className = cls;
-    wMeetupCard.innerHTML = `<div class="w-meetup-title">💑 Giờ gặp nhau</div><div>${text}</div>`;
+    return { cls, html: `<div class="w-meetup-title">💑 Giờ gặp nhau</div><div>${text}</div>`, short };
+  }
+
+  function bindLongPressCopy(el, phones) {
+    if (!phones || !phones.length) return;
+    const phone = phones[0];
+    let timer = null;
+
+    const start = () => {
+      timer = setTimeout(async () => {
+        timer = null;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(phone);
+          } else {
+            const ta = document.createElement('textarea');
+            ta.value = phone;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+          }
+          showToast(`✓ Đã copy SĐT: ${phone}`);
+        } catch {
+          showToast(`SĐT: ${phone}`);
+        }
+      }, 500);
+    };
+
+    const cancel = () => {
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+    };
+
+    el.addEventListener('touchstart', start, { passive: true });
+    el.addEventListener('touchend', cancel);
+    el.addEventListener('touchmove', cancel);
+    el.addEventListener('touchcancel', cancel);
+    el.addEventListener('mousedown', start);
+    el.addEventListener('mouseup', cancel);
+    el.addEventListener('mouseleave', cancel);
   }
 
   function render() {
@@ -256,10 +337,25 @@
       wCalGrid.appendChild(cell);
     }
 
+    // Quick summary line under calendar for selectedISO
+    const selectedDayData = dayMap[selectedISO];
+    const selectedFocus = selectedDayData && selectedDayData.entries.find((e) => isFocusPerson(e));
+    if (wQuickSummary) {
+      if (selectedFocus) {
+        const [, mm, dd] = selectedISO.split('-');
+        const shiftTxt = formatShiftRange(selectedFocus.shift);
+        const roleTxt = selectedFocus.role ? ` (${selectedFocus.role})` : '';
+        const meet = computeMeetupSummary(selectedISO, selectedFocus);
+        wQuickSummary.classList.remove('hidden');
+        wQuickSummary.innerHTML = `<strong>${dd}/${mm}:</strong> ${escapeHtml(shiftTxt)}${escapeHtml(roleTxt)}${meet.short ? ` • 💑 ${escapeHtml(meet.short)}` : ''}`;
+      } else {
+        wQuickSummary.classList.add('hidden');
+      }
+    }
+
     // Detail view
     wDetailTitle.textContent = `${formatDateVN(selectedISO)} (${getWeekdayVN(selectedISO)})`;
-    const dayData = dayMap[selectedISO];
-    if (!dayData) {
+    if (!selectedDayData) {
       wHeroCard.innerHTML = '<div class="w-empty">Chưa có lịch ngày này.</div>';
       wMeetupCard.className = 'w-meetup-card hidden';
       wSameCount.textContent = '0';
@@ -269,35 +365,40 @@
       return;
     }
 
-    const focusEntry = dayData.entries.find((e) => isFocusPerson(e));
-    if (focusEntry) {
+    if (selectedFocus) {
       wHeroCard.innerHTML = `
         <div>
-          <div class="w-hero-name">${escapeHtml(focusEntry.name)}</div>
-          <div class="w-hero-sub">${focusEntry.phones.length ? '📞 ' + escapeHtml(focusEntry.phones.join(' / ')) : ''}</div>
+          <div class="w-hero-name">${escapeHtml(selectedFocus.name)}</div>
+          <div class="w-hero-sub">${selectedFocus.phones.length ? '📞 ' + escapeHtml(selectedFocus.phones.join(' / ')) : ''}</div>
         </div>
         <div class="w-hero-badges">
-          <span class="w-big-shift ${shiftClass(focusEntry.shift)}">${escapeHtml(formatShiftRange(focusEntry.shift))}</span>
-          ${focusEntry.role ? `<span class="w-role-pill">${escapeHtml(focusEntry.role)}</span>` : ''}
+          <span class="w-big-shift ${shiftClass(selectedFocus.shift)}">${escapeHtml(formatShiftRange(selectedFocus.shift))}</span>
+          ${selectedFocus.role ? `<span class="w-role-pill">${escapeHtml(selectedFocus.role)}</span>` : ''}
         </div>
       `;
     } else {
       wHeroCard.innerHTML = '<div class="w-empty">Không tìm thấy Lý Ngọc Thông.</div>';
     }
 
-    renderMeetup(selectedISO, focusEntry);
+    const meetInfo = computeMeetupSummary(selectedISO, selectedFocus);
+    wMeetupCard.className = meetInfo.cls;
+    wMeetupCard.innerHTML = meetInfo.html;
 
-    const focusShift = focusEntry ? focusEntry.shift : '';
+    const focusShift = selectedFocus ? selectedFocus.shift : '';
     const isWorking = focusShift && classifyShift(focusShift) !== 'off';
-    const others = dayData.entries.filter((e) => !isFocusPerson(e));
+    const others = selectedDayData.entries.filter((e) => !isFocusPerson(e));
 
     const same = [];
-    const diff = [];
+    const diffMap = new Map();
     for (const p of others) {
       const k = classifyShift(p.shift);
       if (k === 'off' || !p.shift) continue;
-      if (isWorking && p.shift === focusShift) same.push(p);
-      else diff.push(p);
+      if (isWorking && p.shift === focusShift) {
+        same.push(p);
+      } else {
+        if (!diffMap.has(p.shift)) diffMap.set(p.shift, []);
+        diffMap.get(p.shift).push(p);
+      }
     }
 
     wSameCount.textContent = same.length;
@@ -319,31 +420,48 @@
             <span class="w-role-pill">${escapeHtml(p.role || shortShift(p.shift))}</span>
           </div>
         `;
+        bindLongPressCopy(el, p.phones);
         wSameList.appendChild(el);
       });
     }
 
-    diff.sort((a, b) => (parseInt(a.shift, 10) || 99) - (parseInt(b.shift, 10) || 99));
-    wOtherCount.textContent = diff.length;
+    const diffTotal = Array.from(diffMap.values()).reduce((s, arr) => s + arr.length, 0);
+    wOtherCount.textContent = diffTotal;
     wOtherList.innerHTML = '';
-    if (!diff.length) {
+    if (!diffTotal) {
       wOtherList.innerHTML = '<div class="w-empty">Không có ca khác.</div>';
     } else {
-      diff.forEach((p) => {
-        const ov = isWorking ? getShiftOverlap(focusShift, p.shift) : null;
-        const el = document.createElement('div');
-        el.className = 'w-item';
-        el.innerHTML = `
-          <div>
-            <div class="w-item-name">${escapeHtml(p.name)}</div>
-            <div class="w-item-sub">${escapeHtml(formatShiftRange(p.shift))}${ov ? ' • ' + escapeHtml(ov.label) : ''}</div>
-          </div>
-          <div class="w-hero-badges">
-            ${p.role ? `<span class="w-role-pill">${escapeHtml(p.role)}</span>` : ''}
-          </div>
-        `;
-        wOtherList.appendChild(el);
-      });
+      const sortedShifts = Array.from(diffMap.keys()).sort(
+        (a, b) => getShiftSortOrder(a) - getShiftSortOrder(b)
+      );
+      for (const sKey of sortedShifts) {
+        const group = document.createElement('div');
+        group.className = 'w-shift-group';
+        const ov = isWorking ? getShiftOverlap(focusShift, sKey) : null;
+
+        const head = document.createElement('div');
+        head.className = 'w-group-head';
+        head.innerHTML = `<span class="w-role-pill ${shiftClass(sKey)}">Ca ${escapeHtml(formatShiftRange(sKey))}</span> <span>(${diffMap.get(sKey).length})</span>${ov ? `<span class="w-overlap-tag">${escapeHtml(ov.label)}</span>` : ''}`;
+        group.appendChild(head);
+
+        diffMap.get(sKey).forEach((p) => {
+          const el = document.createElement('div');
+          el.className = 'w-item';
+          el.innerHTML = `
+            <div>
+              <div class="w-item-name">${escapeHtml(p.name)}</div>
+              <div class="w-item-sub">${p.phones.length ? escapeHtml(p.phones.join(' / ')) : '—'}</div>
+            </div>
+            <div class="w-hero-badges">
+              ${p.role ? `<span class="w-role-pill">${escapeHtml(p.role)}</span>` : ''}
+            </div>
+          `;
+          bindLongPressCopy(el, p.phones);
+          group.appendChild(el);
+        });
+
+        wOtherList.appendChild(group);
+      }
     }
   }
 
@@ -372,6 +490,31 @@
     }
   }
 
+  // Swipe left-to-right in Detail view to return to Calendar
+  let touchStartX = 0;
+  let touchStartY = 0;
+  wDetailView.addEventListener(
+    'touchstart',
+    (e) => {
+      if (e.touches.length !== 1) return;
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    },
+    { passive: true }
+  );
+  wDetailView.addEventListener(
+    'touchend',
+    (e) => {
+      if (!e.changedTouches.length) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      if (dx > 60 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        setTab('cal');
+      }
+    },
+    { passive: true }
+  );
+
   // Events
   wPrevBtn.addEventListener('click', () => {
     viewMonth--;
@@ -392,12 +535,20 @@
     setTab('cal');
   });
   wBackBtn.addEventListener('click', () => setTab('cal'));
+  wSyncStatus.addEventListener('click', syncFirebase);
 
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
       syncFirebase();
     }
   });
+
+  // Register Service Worker for offline OTA caching
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
 
   // Init
   loadCache();

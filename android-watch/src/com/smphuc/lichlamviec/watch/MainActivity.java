@@ -6,17 +6,20 @@ import android.graphics.Color;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
 import android.os.Bundle;
+import android.webkit.ValueCallback;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Toast;
 
 public class MainActivity extends Activity {
     private static final String OTA_URL = "https://smphuc.github.io/lich-lam-viec/watch.html";
     private static final String FALLBACK_ASSET_URL = "file:///android_asset/watch.html";
     private WebView webView;
     private boolean fellBackToAsset = false;
+    private long lastBackPressMs = 0L;
 
     private boolean isNetworkAvailable() {
         try {
@@ -26,6 +29,16 @@ public class MainActivity extends Activity {
             return active != null && active.isConnected();
         } catch (Exception e) {
             return false;
+        }
+    }
+
+    private void handleRootBack() {
+        long now = System.currentTimeMillis();
+        if (now - lastBackPressMs < 2000L) {
+            finish();
+        } else {
+            lastBackPressMs = now;
+            Toast.makeText(this, "Vuốt/bấm lại lần nữa để thoát", Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -71,10 +84,17 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (webView != null && webView.canGoBack()) {
-            webView.goBack();
+        if (webView != null) {
+            webView.evaluateJavascript("window.__watchOnBack ? window.__watchOnBack() : 'ROOT'", new ValueCallback<String>() {
+                @Override
+                public void onReceiveValue(String value) {
+                    if (value == null || !value.contains("CAL")) {
+                        handleRootBack();
+                    }
+                }
+            });
         } else {
-            super.onBackPressed();
+            handleRootBack();
         }
     }
 }

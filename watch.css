@@ -126,8 +126,68 @@ body {
   font-size: 11px;
   color: var(--w-muted);
   text-align: center;
-  margin-top: 8px;
+  margin-top: 6px;
   margin-bottom: 0;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 6px;
+}
+
+.w-quick-summary {
+  margin-top: 6px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--w-card);
+  border: 1px solid var(--w-border);
+  font-size: 11.5px;
+  text-align: center;
+  color: var(--w-text);
+  line-height: 1.35;
+}
+
+.w-shift-group {
+  margin-bottom: 8px;
+}
+
+.w-group-head {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--w-text);
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.w-overlap-tag {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #78350f;
+  color: #fde68a;
+}
+
+.w-item {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.w-toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 90;
+  background: #15803d;
+  color: #fff;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  white-space: nowrap;
 }
 
 .w-sync-line.is-ok {

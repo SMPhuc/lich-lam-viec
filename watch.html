@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Lịch Thông (Watch)</title>
-  <link rel="stylesheet" href="watch.css?v=32" />
+  <link rel="stylesheet" href="watch.css?v=33" />
 </head>
 <body>
   <div class="watch-app">
@@ -25,7 +25,8 @@
         <div class="wknd">T7</div><div class="wknd">CN</div>
       </div>
       <div id="wCalGrid" class="w-cal-grid"></div>
-      <div id="wSyncStatus" class="w-sync-line">Đang đồng bộ...</div>
+      <div id="wQuickSummary" class="w-quick-summary hidden"></div>
+      <div id="wSyncStatus" class="w-sync-line" role="button" tabindex="0">Đang đồng bộ...</div>
     </section>
 
     <!-- View 2: Selected Day Detail -->
@@ -54,7 +55,9 @@
     </section>
   </div>
 
-  <script src="parser.js?v=32"></script>
-  <script src="watch.js?v=32"></script>
+  <div id="wToast" class="w-toast hidden" role="status"></div>
+
+  <script src="parser.js?v=33"></script>
+  <script src="watch.js?v=33"></script>
 </body>
 </html>
