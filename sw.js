@@ -1,10 +1,10 @@
-const CACHE_NAME = 'doe-roster-v26';
+const CACHE_NAME = 'doe-roster-v27';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=26',
-  './parser.js?v=26',
-  './app.js?v=26',
+  './styles.css?v=27',
+  './parser.js?v=27',
+  './app.js?v=27',
   './vendor/xlsx.full.min.js',
   './manifest.json'
 ];

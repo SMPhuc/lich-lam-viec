@@ -39,8 +39,8 @@ body {
   max-width: 490px;
   min-height: 100vh;
   margin: 0 auto;
-  /* Chừa vùng an toàn cho 4 góc bo cong lớn của mặt đồng hồ */
-  padding: 24px 16px 32px;
+  /* Chừa vùng an toàn rộng rãi cho 4 góc bo cong của đồng hồ, các nút cách xa viền */
+  padding: 28px 20px 36px;
 }
 
 /* Top bar */
@@ -48,9 +48,9 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-  padding: 0 8px;
-  margin-bottom: 6px;
+  gap: 8px;
+  padding: 0 10px;
+  margin-bottom: 8px;
 }
 
 .w-nav {
@@ -59,13 +59,13 @@ body {
   gap: 4px;
   background: var(--w-card);
   border: 1px solid var(--w-border);
-  border-radius: 10px;
-  padding: 2px 4px;
+  border-radius: 12px;
+  padding: 3px 5px;
 }
 
 .w-month-label {
   font-weight: 800;
-  font-size: 13px;
+  font-size: 13.5px;
   min-width: 58px;
   text-align: center;
 }
@@ -73,17 +73,17 @@ body {
 .w-right-btns {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
 }
 
 .w-icon-btn {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
   border: none;
   background: var(--w-card);
   color: var(--w-text);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   cursor: pointer;
   display: grid;
@@ -91,12 +91,12 @@ body {
 }
 
 .w-pill-btn {
-  padding: 6px 10px;
-  border-radius: 8px;
+  padding: 9px 14px;
+  border-radius: 10px;
   border: 1px solid var(--w-border);
   background: var(--w-card);
   color: var(--w-text);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -105,18 +105,18 @@ body {
 .w-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  padding: 0 6px;
-  margin-bottom: 6px;
+  gap: 8px;
+  padding: 0 10px;
+  margin-bottom: 8px;
 }
 
 .w-tab {
-  padding: 7px 6px;
-  border-radius: 9px;
+  padding: 10px 8px;
+  border-radius: 10px;
   border: 1px solid var(--w-border);
   background: var(--w-card);
   color: var(--w-muted);
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 700;
   cursor: pointer;
 }
